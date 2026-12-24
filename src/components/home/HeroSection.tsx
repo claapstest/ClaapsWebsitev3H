@@ -1,22 +1,13 @@
-"use client";
-
 import Link from "next/link";
-import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
   Bot,
-  CheckCircle2,
-  FileSearch,
-  LayoutDashboard,
-  Lock,
-  MessageSquare,
   PhoneCall,
   SearchCheck,
-  ShieldCheck,
-  Sparkles,
   TrendingUp,
   Workflow,
 } from "lucide-react";
+import { OperationsConsole } from "@/components/home/OperationsConsole";
 
 const trustCapabilities = [
   {
@@ -46,35 +37,7 @@ const trustCapabilities = [
   },
 ];
 
-const sidebarItems = [
-  { label: "Workspace", icon: LayoutDashboard, active: true },
-  { label: "Voice Agents", icon: PhoneCall, active: false },
-  { label: "RAG Search", icon: FileSearch, active: false },
-  { label: "Workflows", icon: Workflow, active: false },
-  { label: "Security", icon: Lock, active: false },
-];
-
-const workflowRows = [
-  {
-    name: "Inbound Call Triage",
-    category: "Voice Agents",
-    status: "Draft template",
-  },
-  {
-    name: "Internal SOP Assistant",
-    category: "RAG Search",
-    status: "Citation-backed",
-  },
-  {
-    name: "Invoice & PO Routing",
-    category: "Automation",
-    status: "Schema-checked",
-  },
-];
-
 export function HeroSection() {
-  const prefersReducedMotion = useReducedMotion();
-
   return (
     <section className="relative overflow-x-clip bg-[#F1F4FB] pb-14 sm:pb-18 lg:pb-20">
       {/* Full-width atmospheric CLAAPS deep navy/indigo gradient mesh */}
@@ -100,60 +63,29 @@ export function HeroSection() {
         />
 
         <div className="container-page relative z-10 flex flex-col items-center text-center">
-          {/* Pill announcement badge */}
-          <motion.div
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: prefersReducedMotion ? 0 : 0.35 }}
-          >
+          {/* Pill announcement badge — SSR visible immediately */}
+          <div>
             <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-semibold tracking-wide text-white backdrop-blur-md">
               <span className="h-2 w-2 rounded-full bg-brand-accent" aria-hidden="true" />
               CLAAPS AI Solutions &middot; Enterprise-Ready
             </span>
-          </motion.div>
+          </div>
 
-          {/* Centered headline */}
-          <motion.h1
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{
-              duration: prefersReducedMotion ? 0 : 0.42,
-              delay: prefersReducedMotion ? 0 : 0.05,
-              ease: [0.16, 1, 0.3, 1],
-            }}
-            className="mt-5 max-w-5xl text-3xl font-extrabold tracking-tight text-white sm:text-5xl xl:text-[3.75rem] xl:leading-[1.06]"
-          >
+          {/* Centered headline — SSR visible immediately */}
+          <h1 className="mt-5 max-w-5xl text-3xl font-extrabold tracking-tight text-white sm:text-5xl xl:text-[3.75rem] xl:leading-[1.06]">
             Practical AI.{" "}
             <span className="text-white/90">Built for real business impact.</span>
-          </motion.h1>
+          </h1>
 
-          {/* Centered short subheadline */}
-          <motion.p
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{
-              duration: prefersReducedMotion ? 0 : 0.42,
-              delay: prefersReducedMotion ? 0 : 0.1,
-              ease: [0.16, 1, 0.3, 1],
-            }}
-            className="mt-5 max-w-3xl text-base leading-relaxed text-white/85 sm:text-lg"
-          >
+          {/* Centered short subheadline — SSR visible immediately */}
+          <p className="mt-5 max-w-3xl text-base leading-relaxed text-white/85 sm:text-lg">
             Deploy AI calling agents, citation-backed knowledge search, smart
             chatbots, and automated workflows with full data ownership and zero
             unnecessary vendor lock-in.
-          </motion.p>
+          </p>
 
-          {/* Two centered CTAs */}
-          <motion.div
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{
-              duration: prefersReducedMotion ? 0 : 0.42,
-              delay: prefersReducedMotion ? 0 : 0.15,
-              ease: [0.16, 1, 0.3, 1],
-            }}
-            className="mt-8 flex flex-wrap items-center justify-center gap-3.5"
-          >
+          {/* Two centered CTAs — SSR visible immediately */}
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
             <Link
               href="/contact"
               className="inline-flex items-center justify-center gap-2 rounded-control bg-brand-accent px-6 py-3 text-base font-semibold text-white shadow-elevated transition-colors hover:bg-brand-accent-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
@@ -167,18 +99,10 @@ export function HeroSection() {
             >
               Explore AI Solutions
             </Link>
-          </motion.div>
+          </div>
 
-          {/* Standout clickable 5 core AI capability glass cards */}
-          <motion.div
-            initial={prefersReducedMotion ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{
-              duration: prefersReducedMotion ? 0 : 0.45,
-              delay: prefersReducedMotion ? 0 : 0.22,
-            }}
-            className="mt-12 w-full border-t border-white/15 pt-7"
-          >
+          {/* Standout clickable 5 core AI capability glass cards — SSR visible immediately */}
+          <div className="mt-12 w-full border-t border-white/15 pt-7">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/70">
               Core AI Capabilities &middot; Click to Explore
             </p>
@@ -199,173 +123,13 @@ export function HeroSection() {
                 );
               })}
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
 
-      {/* Wide overlapping product / UI preview card matching 1440px container */}
+      {/* Wide interactive product/UI preview card — SSR visible immediately */}
       <div className="container-page relative z-20 -mt-16 sm:-mt-20 lg:-mt-24">
-        <motion.div
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 22 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{
-            duration: prefersReducedMotion ? 0 : 0.5,
-            delay: prefersReducedMotion ? 0 : 0.24,
-            ease: [0.16, 1, 0.3, 1],
-          }}
-          className="w-full overflow-hidden rounded-2xl border border-line bg-white shadow-elevated ring-1 ring-brand-primary/5"
-        >
-          {/* Window chrome */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-surface-muted px-4 py-3 sm:px-6">
-            <div className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-brand-accent/80" aria-hidden="true" />
-              <span className="h-2.5 w-2.5 rounded-full bg-slate-300" aria-hidden="true" />
-              <span className="h-2.5 w-2.5 rounded-full bg-brand-primary/40" aria-hidden="true" />
-              <span className="ml-2 text-xs font-semibold text-brand-primary sm:text-sm">
-                CLAAPS AI Operations Console
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-2.5 py-0.5 text-[11px] font-medium text-ink-secondary">
-                <ShieldCheck className="h-3.5 w-3.5 text-brand-accent" aria-hidden="true" />
-                Illustrative UI Preview
-              </span>
-              <span className="hidden items-center gap-1.5 rounded-full bg-brand-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-brand-primary sm:inline-flex">
-                <Sparkles className="h-3 w-3" aria-hidden="true" />
-                Local Privacy Mode
-              </span>
-            </div>
-          </div>
-
-          {/* Dashboard body */}
-          <div className="grid lg:grid-cols-12">
-            {/* Sidebar */}
-            <aside className="hidden border-r border-line bg-surface-muted/60 p-5 lg:col-span-3 lg:block xl:col-span-2">
-              <p className="px-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
-                Solutions Suite
-              </p>
-              <nav className="mt-3 space-y-1" aria-label="Preview console navigation">
-                {sidebarItems.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <div
-                      key={item.label}
-                      className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-semibold ${
-                        item.active
-                          ? "bg-brand-primary text-white shadow-sm"
-                          : "text-ink-secondary"
-                      }`}
-                    >
-                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>{item.label}</span>
-                    </div>
-                  );
-                })}
-              </nav>
-
-              <div className="mt-6 rounded-xl border border-line bg-white p-3">
-                <p className="text-[11px] font-bold text-brand-primary">
-                  PII Redaction Guard
-                </p>
-                <p className="mt-1 text-[11px] leading-snug text-ink-muted">
-                  Emails, phones, cards &amp; API keys masked locally before display.
-                </p>
-              </div>
-            </aside>
-
-            {/* Main workspace panel */}
-            <div className="grid min-w-0 gap-5 p-4 sm:gap-6 sm:p-6 md:grid-cols-12 lg:col-span-9 xl:col-span-10">
-              {/* Left: Workflow Blueprint Status */}
-              <div className="min-w-0 space-y-4 md:col-span-7">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h2 className="text-sm font-bold text-brand-primary sm:text-base">
-                      Active Solution Blueprints
-                    </h2>
-                    <p className="text-xs text-ink-muted">
-                      Discover &rarr; Design &rarr; Build &rarr; Integrate &rarr; Deploy &amp; Improve
-                    </p>
-                  </div>
-                  <span className="rounded-full bg-surface-subtle px-2.5 py-1 text-[11px] font-semibold text-ink-secondary">
-                    Draft View
-                  </span>
-                </div>
-
-                <div className="divide-y divide-line rounded-xl border border-line bg-white">
-                  {workflowRows.map((row) => (
-                    <div
-                      key={row.name}
-                      className="flex items-center justify-between gap-3 px-4 py-3.5"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-bold text-brand-primary sm:text-sm">
-                          {row.name}
-                        </p>
-                        <p className="text-[11px] text-ink-muted">{row.category}</p>
-                      </div>
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-primary/8 px-2.5 py-1 text-[11px] font-semibold text-brand-primary">
-                        <CheckCircle2 className="h-3 w-3 text-brand-accent" aria-hidden="true" />
-                        {row.status}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="grid grid-cols-3 gap-3">
-                  <div className="rounded-xl border border-line bg-surface-muted/70 p-3.5">
-                    <p className="text-[11px] text-ink-muted">AI Domains</p>
-                    <p className="mt-1 text-xl font-extrabold text-brand-primary">5</p>
-                  </div>
-                  <div className="rounded-xl border border-line bg-surface-muted/70 p-3.5">
-                    <p className="text-[11px] text-ink-muted">Delivery Steps</p>
-                    <p className="mt-1 text-xl font-extrabold text-brand-primary">5</p>
-                  </div>
-                  <div className="rounded-xl border border-line bg-surface-muted/70 p-3.5">
-                    <p className="text-[11px] text-ink-muted">Code Ownership</p>
-                    <p className="mt-1 text-xl font-extrabold text-brand-accent">100%</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Right: Embedded Chatbot Preview */}
-              <div className="flex min-w-0 flex-col rounded-xl border border-line bg-surface-muted/60 p-4 sm:p-5 md:col-span-5">
-                <div className="flex items-center gap-2.5 border-b border-line pb-3">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-primary text-white">
-                    <MessageSquare className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                  <div>
-                    <p className="text-xs font-bold text-brand-primary sm:text-sm">
-                      CLAAPS Assistant
-                    </p>
-                    <p className="text-[10px] text-ink-muted">Local FAQ &middot; Zero paid APIs</p>
-                  </div>
-                </div>
-
-                <div className="mt-3.5 flex-1 space-y-2.5 text-xs sm:text-sm">
-                  <div className="ml-auto max-w-[90%] rounded-xl rounded-br-sm bg-brand-primary px-3.5 py-2.5 text-white">
-                    Can you mask sensitive emails in chat?
-                  </div>
-                  <div className="max-w-[92%] rounded-xl rounded-bl-sm border border-line bg-white px-3.5 py-2.5 text-ink-secondary shadow-sm">
-                    Yes &mdash; emails, phone numbers, card digits, and API keys are
-                    redacted client-side before display.
-                  </div>
-                </div>
-
-                <div className="mt-4 flex flex-wrap gap-1.5 border-t border-line pt-3">
-                  <span className="rounded-full border border-line-strong bg-white px-2.5 py-1 text-[11px] font-semibold text-brand-primary">
-                    Voice Agents
-                  </span>
-                  <span className="rounded-full border border-line-strong bg-white px-2.5 py-1 text-[11px] font-semibold text-brand-primary">
-                    RAG Search
-                  </span>
-                  <span className="rounded-full border border-line-strong bg-white px-2.5 py-1 text-[11px] font-semibold text-brand-accent">
-                    Request Demo
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </motion.div>
+        <OperationsConsole />
       </div>
     </section>
   );
