@@ -13,6 +13,7 @@ import {
   Search,
   Send,
   ShieldAlert,
+  Video,
   Volume2,
   VolumeX,
   X,
@@ -39,7 +40,7 @@ interface ChatbotWidgetProps {
   hasAvatarVideo?: boolean;
 }
 
-type WidgetMode = "chat" | "voice";
+type WidgetMode = "chat" | "voice" | "video";
 type VoiceStatus = "ready" | "listening" | "speaking" | "muted";
 
 interface ChatMessage {
@@ -127,10 +128,11 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
   const [voiceReplyEnabled, setVoiceReplyEnabled] = useState(false);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
 
-  // Voice-mode session state
+  // Voice & video mode session state
   const [voiceSessionActive, setVoiceSessionActive] = useState(false);
   const [voiceMuted, setVoiceMuted] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus>("ready");
+  const [videoFailed, setVideoFailed] = useState(false);
   const [lastUserTranscript, setLastUserTranscript] = useState<string>("");
   const [lastUserRedacted, setLastUserRedacted] = useState(false);
   const [lastBotTranscript, setLastBotTranscript] = useState<string>(
@@ -138,6 +140,7 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
   );
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const voiceActiveRef = useRef(false);
   const voiceMutedRef = useRef(false);
 
@@ -428,17 +431,29 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
     stopAllVoice();
   }
 
+  useEffect(() => {
+    const vid = videoRef.current;
+    if (!vid || mode !== "video") return;
+    if (prefersReducedMotion) {
+      vid.pause();
+    } else {
+      vid.play().catch(() => {
+        // Autoplay may be blocked in some browsers
+      });
+    }
+  }, [mode, prefersReducedMotion, voiceStatus]);
+
   function switchMode(nextMode: WidgetMode) {
     if (nextMode === mode) return;
-    if (mode === "voice") {
-      stopAllVoice();
-    } else {
+    if (mode === "chat" && nextMode !== "chat") {
       try {
         recognitionRef.current?.stop();
       } catch {
         // ignore
       }
       setIsListeningChat(false);
+    } else if (nextMode === "chat") {
+      stopAllVoice();
     }
     setVoiceNotice(null);
     setMode(nextMode);
@@ -616,9 +631,9 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
                 </div>
               </div>
 
-              {/* Dual-Mode Pill Tabs */}
+              {/* Triple-Mode Pill Tabs: Chat | Voice | Video */}
               <div
-                className="mt-3 grid grid-cols-2 gap-1 rounded-full bg-white/10 p-1"
+                className="mt-3 grid grid-cols-3 gap-1 rounded-full bg-white/10 p-1"
                 role="tablist"
                 aria-label="Assistant mode"
               >
@@ -627,7 +642,7 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
                   role="tab"
                   aria-selected={mode === "chat"}
                   onClick={() => switchMode("chat")}
-                  className={`inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
                     mode === "chat"
                       ? "bg-white text-[#0D0A3B] shadow-sm"
                       : "text-white/80 hover:text-white"
@@ -641,7 +656,7 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
                   role="tab"
                   aria-selected={mode === "voice"}
                   onClick={() => switchMode("voice")}
-                  className={`inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
                     mode === "voice"
                       ? "bg-[#E62E2D] text-white shadow-sm"
                       : "text-white/80 hover:text-white"
@@ -649,6 +664,20 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
                 >
                   <AudioLines className="h-3.5 w-3.5" aria-hidden="true" />
                   Voice
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === "video"}
+                  onClick={() => switchMode("video")}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                    mode === "video"
+                      ? "bg-blue-600 text-white shadow-sm"
+                      : "text-white/80 hover:text-white"
+                  }`}
+                >
+                  <Video className="h-3.5 w-3.5" aria-hidden="true" />
+                  Video
                 </button>
               </div>
             </div>
@@ -902,7 +931,7 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
                   </p>
                 </div>
               </>
-            ) : (
+            ) : mode === "voice" ? (
               /* VOICE MODE — Original CLAAPS Navy & Red Voice Orb UI */
               <div className="flex min-h-0 flex-1 flex-col justify-between bg-gradient-to-b from-[#0D0A3B] via-[#151053] to-[#0D0A3B] p-5 text-white">
                 <div className="flex flex-col items-center text-center">
@@ -1060,6 +1089,175 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
                   )}
                   <p className="text-center text-[10px] text-white/60">
                     Browser SpeechRecognition &amp; speechSynthesis &bull; Zero paid APIs
+                  </p>
+                </div>
+              </div>
+            ) : (
+              /* VIDEO PREVIEW MODE — Local HTML5 Video Avatar with Safe Fallback */
+              <div className="flex min-h-0 flex-1 flex-col justify-between bg-gradient-to-b from-[#0D0A3B] via-[#151053] to-[#0D0A3B] p-4 text-white">
+                <div className="space-y-3">
+                  {/* Video frame synced with voice/speaking state */}
+                  <div
+                    className={`relative aspect-[16/10] w-full overflow-hidden rounded-xl border-2 bg-[#0B0830] transition-all ${
+                      voiceStatus === "speaking"
+                        ? "border-emerald-400/90 shadow-[0_0_24px_rgba(52,211,153,0.35)]"
+                        : voiceStatus === "listening"
+                          ? "border-[#E62E2D] shadow-[0_0_24px_rgba(230,46,45,0.4)]"
+                          : "border-white/20"
+                    }`}
+                  >
+                    {hasAvatarVideo && !videoFailed ? (
+                      <video
+                        ref={videoRef}
+                        src="/video/sandesh-avatar.mp4"
+                        poster="/brand/claaps-logo.png"
+                        autoPlay={!prefersReducedMotion}
+                        muted
+                        loop
+                        playsInline
+                        onError={() => setVideoFailed(true)}
+                        className="h-full w-full object-cover"
+                        aria-label="Sandesh local video avatar preview"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#0D0A3B] via-[#1B1464] to-[#1E293B] p-4 text-center">
+                        <div className="relative flex h-16 w-16 items-center justify-center">
+                          {(voiceStatus === "listening" || voiceStatus === "speaking") &&
+                          !prefersReducedMotion ? (
+                            <span
+                              className={`claaps-orb-ring absolute inset-0 rounded-full ${
+                                voiceStatus === "listening"
+                                  ? "bg-[#E62E2D]/45"
+                                  : "bg-emerald-400/40"
+                              }`}
+                              aria-hidden="true"
+                            />
+                          ) : null}
+                          <span className="relative z-10 inline-flex h-14 w-14 items-center justify-center rounded-full border border-white/25 bg-gradient-to-br from-[#2B228F] via-[#1B1464] to-[#E62E2D] text-xl font-extrabold text-white shadow-md">
+                            S
+                          </span>
+                        </div>
+                        <p className="text-xs font-semibold text-white">
+                          Video Avatar Preview Ready
+                        </p>
+                        <p className="max-w-[240px] text-[10px] leading-snug text-white/65">
+                          Add{" "}
+                          <code className="rounded bg-white/10 px-1 py-0.5 font-mono text-[10px] text-white/90">
+                            public/video/sandesh-avatar.mp4
+                          </code>{" "}
+                          to play a local looping avatar ($0 cost).
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Status & waveform overlay */}
+                    <div className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between gap-2">
+                      <span
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#0D0A3B]/80 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-sm border border-white/15"
+                        aria-live="polite"
+                      >
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            voiceStatus === "listening"
+                              ? "bg-[#E62E2D] animate-pulse motion-reduce:animate-none"
+                              : voiceStatus === "speaking"
+                                ? "bg-emerald-400 animate-pulse motion-reduce:animate-none"
+                                : voiceStatus === "muted"
+                                  ? "bg-amber-400"
+                                  : "bg-white/60"
+                          }`}
+                        />
+                        {statusLabel}
+                      </span>
+
+                      {(voiceStatus === "listening" || voiceStatus === "speaking") &&
+                      !prefersReducedMotion ? (
+                        <span
+                          className="inline-flex h-5 items-center gap-0.5 rounded-full bg-[#0D0A3B]/80 px-2 backdrop-blur-sm border border-white/15"
+                          aria-hidden="true"
+                        >
+                          {WAVE_BAR_HEIGHTS.slice(0, 5).map((pct, i) => (
+                            <span
+                              key={i}
+                              className="claaps-wave-bar w-0.5 rounded-full bg-[#E62E2D]"
+                              style={{
+                                height: `${Math.max(35, pct)}%`,
+                                animationDelay: `${i * 0.1}s`,
+                              }}
+                            />
+                          ))}
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Live transcript snippet */}
+                <div className="my-2.5 max-h-[110px] flex-1 space-y-2 overflow-y-auto rounded-xl border border-white/12 bg-white/5 p-3 text-xs backdrop-blur-sm">
+                  {lastUserTranscript ? (
+                    <p className="text-white/80">
+                      <strong className="text-white">You:</strong>{" "}
+                      {lastUserTranscript}
+                      {lastUserRedacted ? (
+                        <span className="ml-1.5 inline-flex items-center gap-0.5 rounded bg-[#E62E2D]/30 px-1.5 py-0.5 text-[10px] text-white">
+                          <ShieldAlert className="h-2.5 w-2.5" />
+                          Masked
+                        </span>
+                      ) : null}
+                    </p>
+                  ) : null}
+                  <p className="leading-relaxed text-white/90">
+                    <strong className="text-[#FF6B6A]">Sandesh:</strong>{" "}
+                    {lastBotTranscript}
+                  </p>
+                </div>
+
+                {/* Voice controls synced to video frame */}
+                <div className="space-y-2">
+                  {!voiceSessionActive ? (
+                    <button
+                      type="button"
+                      onClick={handleStartVoiceChat}
+                      className="flex w-full items-center justify-center gap-2 rounded-full bg-[#E62E2D] px-5 py-2.5 text-sm font-semibold text-white shadow-lg transition-colors hover:bg-brand-accent-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    >
+                      <PhoneCall className="h-4 w-4" aria-hidden="true" />
+                      Start Video Call
+                    </button>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <button
+                        type="button"
+                        onClick={handleToggleMute}
+                        className={`flex items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                          voiceMuted
+                            ? "border-amber-300/60 bg-amber-500/25 text-white"
+                            : "border-white/25 bg-white/10 text-white hover:bg-white/20"
+                        }`}
+                      >
+                        {voiceMuted ? (
+                          <>
+                            <MicOff className="h-4 w-4" />
+                            Unmute
+                          </>
+                        ) : (
+                          <>
+                            <Mic className="h-4 w-4" />
+                            Mute
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleEndVoiceChat}
+                        className="flex items-center justify-center gap-2 rounded-full bg-[#E62E2D] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-brand-accent-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                      >
+                        <PhoneOff className="h-4 w-4" />
+                        End
+                      </button>
+                    </div>
+                  )}
+                  <p className="text-center text-[10px] text-white/60">
+                    Local HTML5 video &amp; browser voice &bull; No external hotlinks
                   </p>
                 </div>
               </div>
