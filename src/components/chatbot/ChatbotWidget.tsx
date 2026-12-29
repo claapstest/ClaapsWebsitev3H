@@ -17,6 +17,7 @@ import {
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { matchChatbotReply } from "@/content/chatbotFaq";
 import { redactPii } from "@/lib/redactPii";
+import { SandeshVideoStage } from "./SandeshVideoStage";
 
 interface ChatbotWidgetProps {
   hasAvatarVideo?: boolean;
@@ -98,6 +99,7 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
 
   // Video mode session state
+  const [isConnecting, setIsConnecting] = useState(false);
   const [voiceSessionActive, setVoiceSessionActive] = useState(false);
   const [voiceMuted, setVoiceMuted] = useState(false);
   const [micActive, setMicActive] = useState(false);
@@ -109,13 +111,15 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
   const [lastUserTranscript, setLastUserTranscript] = useState<string>("");
   const [lastUserRedacted, setLastUserRedacted] = useState(false);
   const [lastBotTranscript, setLastBotTranscript] = useState<string>(
-    "Tap “Start Video Call” to ask me about CLAAPS AI solutions, Voice Agents, RAG search, or demos."
+    "Hi! Tap “Speak now” or “Start Video Call” to talk with me about CLAAPS AI solutions, Voice Agents, or demos."
   );
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const voiceActiveRef = useRef(false);
   const voiceMutedRef = useRef(false);
+  const speechPulseRef = useRef(0);
+  const connectTimerRef = useRef<number | null>(null);
 
   const toggleButtonRef = useRef<HTMLButtonElement>(null);
   const prefersReducedMotion = useReducedMotion();
@@ -164,12 +168,18 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
   }
 
   function stopAllVoice() {
+    if (connectTimerRef.current !== null) {
+      window.clearTimeout(connectTimerRef.current);
+      connectTimerRef.current = null;
+    }
+    setIsConnecting(false);
     voiceActiveRef.current = false;
     setVoiceSessionActive(false);
     setVoiceMuted(false);
     setMicActive(false);
     setMicError(null);
     setVoiceStatus("ready");
+    speechPulseRef.current = 0;
     try {
       recognitionRef.current?.stop();
     } catch {
@@ -192,8 +202,17 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.rate = 1;
       utterance.pitch = 1;
-      utterance.onend = () => onComplete?.();
-      utterance.onerror = () => onComplete?.();
+      utterance.onboundary = () => {
+        speechPulseRef.current = 1;
+      };
+      utterance.onend = () => {
+        speechPulseRef.current = 0;
+        onComplete?.();
+      };
+      utterance.onerror = () => {
+        speechPulseRef.current = 0;
+        onComplete?.();
+      };
       window.speechSynthesis.speak(utterance);
     } catch {
       setVoiceNotice("Unable to play voice reply in this browser.");
@@ -287,15 +306,42 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
     }
   }
 
-  function handleStartVoiceChat() {
+  function handleStartVoiceChat(autoListen = false) {
+    if (isConnecting || voiceSessionActive) return;
     setVoiceNotice(null);
     setMicError(null);
     setMicActive(false);
-    setVoiceSessionActive(true);
-    setVoiceMuted(false);
-    voiceActiveRef.current = true;
-    voiceMutedRef.current = false;
-    setVoiceStatus("ready");
+
+    const finishConnect = () => {
+      setIsConnecting(false);
+      setVoiceSessionActive(true);
+      setVoiceMuted(false);
+      voiceActiveRef.current = true;
+      voiceMutedRef.current = false;
+
+      if (autoListen) {
+        beginVoiceListeningTurn();
+      } else {
+        const greeting = "Hi! How can I help you today?";
+        setLastBotTranscript(greeting);
+        setVoiceStatus("speaking");
+        speakText(greeting, () => {
+          if (voiceActiveRef.current && !voiceMutedRef.current) {
+            setVoiceStatus("ready");
+          }
+        });
+      }
+    };
+
+    if (prefersReducedMotion) {
+      finishConnect();
+    } else {
+      setIsConnecting(true);
+      connectTimerRef.current = window.setTimeout(() => {
+        connectTimerRef.current = null;
+        finishConnect();
+      }, 650);
+    }
   }
 
   function handleToggleCallMic() {
@@ -479,18 +525,10 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
                     />
                   ) : (
                     <div className="relative h-full w-full overflow-hidden bg-[#09062D]">
-                      <Image
-                        src="/images/sandesh-presenter.jpg"
-                        alt="Sandesh, CLAAPS AI Video Assistant"
-                        fill
-                        sizes="360px"
-                        className={`object-cover object-top transition-transform duration-300 ${
-                          voiceStatus === "speaking" && !prefersReducedMotion
-                            ? "claaps-presenter-talking"
-                            : voiceStatus === "listening" && !prefersReducedMotion
-                              ? "scale-[1.03]"
-                              : "scale-100"
-                        }`}
+                      <SandeshVideoStage
+                        voiceStatus={voiceStatus}
+                        speechPulseRef={speechPulseRef}
+                        prefersReducedMotion={Boolean(prefersReducedMotion)}
                       />
                       {/* Subtle gradient vignette for badge legibility */}
                       <div
@@ -500,14 +538,24 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
                     </div>
                   )}
 
+                  {/* Freshworks-style Connecting Overlay */}
+                  {isConnecting ? (
+                    <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-[#09062D]/75 text-center backdrop-blur-md">
+                      <span className="h-10 w-10 animate-spin rounded-full border-2 border-white/25 border-t-white motion-reduce:animate-none" />
+                      <p className="mt-3 text-xs font-bold text-white">
+                        Connecting you to Sandesh
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-white/75">
+                        Joining audio
+                      </p>
+                    </div>
+                  ) : null}
+
                   {/* Quick "Speak now" mic pill on standby / ready (Freshworks-style) */}
-                  {!voiceSessionActive ? (
+                  {!voiceSessionActive && !isConnecting ? (
                     <button
                       type="button"
-                      onClick={() => {
-                        handleStartVoiceChat();
-                        setTimeout(() => beginVoiceListeningTurn(), 50);
-                      }}
+                      onClick={() => handleStartVoiceChat(true)}
                       className="absolute bottom-2.5 left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-white/25 bg-[#09062D]/85 px-3 py-1 text-[11px] font-semibold text-white shadow-md backdrop-blur-sm transition-colors hover:bg-[#E62E2D] focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
                     >
                       <Mic className="h-3 w-3" aria-hidden="true" />
@@ -615,11 +663,12 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
                 {!voiceSessionActive ? (
                   <button
                     type="button"
-                    onClick={handleStartVoiceChat}
-                    className="flex w-full items-center justify-center gap-2 rounded-full bg-[#E62E2D] px-5 py-2.5 text-sm font-semibold text-white shadow-lg transition-colors hover:bg-brand-accent-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    disabled={isConnecting}
+                    onClick={() => handleStartVoiceChat(false)}
+                    className="flex w-full items-center justify-center gap-2 rounded-full bg-[#E62E2D] px-5 py-2.5 text-sm font-semibold text-white shadow-lg transition-colors hover:bg-brand-accent-dark disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
                   >
                     <PhoneCall className="h-4 w-4" aria-hidden="true" />
-                    Start Video Call
+                    {isConnecting ? "Connecting..." : "Start Video Call"}
                   </button>
                 ) : (
                   <>
