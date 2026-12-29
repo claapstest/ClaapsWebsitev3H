@@ -68,6 +68,10 @@ interface SpeechRecognitionEventLike {
   results: ArrayLike<SpeechRecognitionResultLike>;
 }
 
+interface SpeechRecognitionErrorEventLike {
+  error?: string;
+}
+
 interface SpeechRecognitionLike {
   lang: string;
   interimResults: boolean;
@@ -75,7 +79,7 @@ interface SpeechRecognitionLike {
   start: () => void;
   stop: () => void;
   onresult: ((event: SpeechRecognitionEventLike) => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
   onend: (() => void) | null;
 }
 
@@ -172,6 +176,9 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
   // Voice & video mode session state
   const [voiceSessionActive, setVoiceSessionActive] = useState(false);
   const [voiceMuted, setVoiceMuted] = useState(false);
+  const [micActive, setMicActive] = useState(false);
+  const [micError, setMicError] = useState<string | null>(null);
+  const [callInput, setCallInput] = useState("");
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus>("ready");
   const [videoFailed, setVideoFailed] = useState(false);
   const [stageCollapsed, setStageCollapsed] = useState(false);
@@ -254,10 +261,28 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  function mapSpeechError(code?: string): string {
+    switch (code) {
+      case "not-allowed":
+      case "service-not-allowed":
+        return "Microphone permission denied. You can still type below or retry mic access.";
+      case "audio-capture":
+        return "No microphone detected. Check your device or type your question below.";
+      case "aborted":
+        return "Voice capture was stopped. Tap Retry Mic when ready.";
+      case "network":
+        return "Browser speech service hit a network issue. Try again or type below.";
+      default:
+        return "Microphone unavailable right now. You can continue typing below.";
+    }
+  }
+
   function stopAllVoice() {
     voiceActiveRef.current = false;
     setVoiceSessionActive(false);
     setVoiceMuted(false);
+    setMicActive(false);
+    setMicError(null);
     setVoiceStatus("ready");
     setIsListeningChat(false);
     try {
@@ -354,20 +379,73 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
     }
   }
 
+  function answerCallPrompt(rawText: string) {
+    const trimmed = rawText.trim();
+    if (!trimmed) return;
+
+    const { sanitized, didRedact } = redactPii(trimmed);
+    setLastUserTranscript(sanitized);
+    setLastUserRedacted(didRedact);
+
+    const match = matchChatbotReply(sanitized);
+    const replyText = match
+      ? match.answer
+      : "I couldn’t find an exact match in our local FAQ yet. You can visit our Contact page for a tailored answer.";
+
+    setLastBotTranscript(replyText);
+
+    // Keep chat history in sync across mode switches
+    const userMsg: ChatMessage = {
+      id: `vu-${Date.now()}`,
+      role: "user",
+      text: sanitized,
+      redacted: didRedact,
+    };
+    const botMsg: ChatMessage = {
+      id: `vb-${Date.now() + 1}`,
+      role: "bot",
+      text: replyText,
+      href: match ? match.followUpHref : "/contact",
+      linkLabel: match ? match.followUpLabel : "Go to Contact page",
+      relatedIds: match?.relatedIds,
+    };
+    setMessages((prev) => [...prev, userMsg, botMsg]);
+    setCallInput("");
+
+    if (!voiceMutedRef.current) {
+      setVoiceStatus("speaking");
+      speakText(replyText, () => {
+        if (voiceMutedRef.current) {
+          setVoiceStatus("muted");
+        } else {
+          setVoiceStatus("ready");
+        }
+      });
+    } else {
+      setVoiceStatus("muted");
+    }
+  }
+
+  function handleCallInputSubmit(e: FormEvent) {
+    e.preventDefault();
+    answerCallPrompt(callInput);
+  }
+
   function beginVoiceListeningTurn() {
     if (!voiceActiveRef.current || voiceMutedRef.current) return;
 
     const Ctor = getSpeechRecognitionCtor();
     if (!Ctor) {
-      setVoiceNotice(
-        "Live SpeechRecognition is not supported in this browser. Try Chrome/Edge or switch to Chat mode."
+      setMicError(
+        "Browser SpeechRecognition isn't supported here. You can still type questions below."
       );
-      setVoiceSessionActive(false);
+      setMicActive(false);
       setVoiceStatus("ready");
       return;
     }
 
     try {
+      setMicError(null);
       const recognition = new Ctor();
       recognition.lang = "en-US";
       recognition.interimResults = false;
@@ -375,76 +453,64 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
 
       recognition.onresult = (event) => {
         const rawTranscript = event.results?.[0]?.[0]?.transcript?.trim() || "";
-        if (!rawTranscript) return;
-
-        const { sanitized, didRedact } = redactPii(rawTranscript);
-        setLastUserTranscript(sanitized);
-        setLastUserRedacted(didRedact);
-
-        const match = matchChatbotReply(sanitized);
-        const replyText = match
-          ? match.answer
-          : "I couldn’t find an exact match in our local FAQ yet. You can visit our Contact page for a tailored answer.";
-
-        setLastBotTranscript(replyText);
-
-        // Keep chat history in sync across mode switches
-        const userMsg: ChatMessage = {
-          id: `vu-${Date.now()}`,
-          role: "user",
-          text: sanitized,
-          redacted: didRedact,
-        };
-        const botMsg: ChatMessage = {
-          id: `vb-${Date.now() + 1}`,
-          role: "bot",
-          text: replyText,
-          href: match ? match.followUpHref : "/contact",
-          linkLabel: match ? match.followUpLabel : "Go to Contact page",
-          relatedIds: match?.relatedIds,
-        };
-        setMessages((prev) => [...prev, userMsg, botMsg]);
-
-        setVoiceStatus("speaking");
-        speakText(replyText, () => {
-          if (voiceActiveRef.current && !voiceMutedRef.current) {
-            beginVoiceListeningTurn();
-          } else if (voiceMutedRef.current) {
-            setVoiceStatus("muted");
-          } else {
-            setVoiceStatus("ready");
-          }
-        });
+        setMicActive(false);
+        if (!rawTranscript) {
+          setVoiceStatus(voiceMutedRef.current ? "muted" : "ready");
+          return;
+        }
+        answerCallPrompt(rawTranscript);
       };
 
-      recognition.onerror = () => {
-        if (voiceActiveRef.current && !voiceMutedRef.current) {
-          setVoiceNotice("Microphone interrupted or denied. Tap Start Voice Chat or switch to Chat.");
-        }
-        setVoiceSessionActive(false);
-        setVoiceStatus("ready");
+      recognition.onerror = (event) => {
+        // Keep the active call alive — show inline retry notice instead
+        setMicActive(false);
+        setMicError(mapSpeechError(event?.error));
+        setVoiceStatus(voiceMutedRef.current ? "muted" : "ready");
       };
 
       recognition.onend = () => {
-        // Only stay in listening if speaking callback hasn't taken over
+        setMicActive(false);
       };
 
       recognitionRef.current = recognition;
+      setMicActive(true);
       setVoiceStatus("listening");
       recognition.start();
     } catch {
-      setVoiceNotice("Unable to start voice session in this browser.");
-      setVoiceSessionActive(false);
+      setMicActive(false);
+      setMicError("Unable to access microphone. You can type your question below.");
       setVoiceStatus("ready");
     }
   }
 
   function handleStartVoiceChat() {
+    // Decoupled from mic permission: enters active stage immediately without forcing SpeechRecognition
     setVoiceNotice(null);
+    setMicError(null);
+    setMicActive(false);
     setVoiceSessionActive(true);
     setVoiceMuted(false);
     voiceActiveRef.current = true;
     voiceMutedRef.current = false;
+    setVoiceStatus("ready");
+  }
+
+  function handleToggleCallMic() {
+    if (!voiceSessionActive) return;
+    if (micActive) {
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // ignore
+      }
+      setMicActive(false);
+      setVoiceStatus(voiceMutedRef.current ? "muted" : "ready");
+      return;
+    }
+    if (voiceMutedRef.current) {
+      setVoiceMuted(false);
+      voiceMutedRef.current = false;
+    }
     beginVoiceListeningTurn();
   }
 
@@ -459,12 +525,13 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
         } catch {
           // ignore
         }
+        setMicActive(false);
         if (typeof window !== "undefined" && "speechSynthesis" in window) {
           window.speechSynthesis.cancel();
         }
         setVoiceStatus("muted");
       } else {
-        beginVoiceListeningTurn();
+        setVoiceStatus("ready");
       }
       return next;
     });
@@ -1202,6 +1269,22 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
 
                 {/* Controls */}
                 <div className="space-y-2.5">
+                  {micError ? (
+                    <div
+                      role="status"
+                      className="flex items-center justify-between gap-2 rounded-lg border border-amber-300/40 bg-amber-500/15 px-2.5 py-2 text-[11px] text-amber-100"
+                    >
+                      <span className="leading-snug">{micError}</span>
+                      <button
+                        type="button"
+                        onClick={handleToggleCallMic}
+                        className="shrink-0 rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-white/25"
+                      >
+                        Retry Mic
+                      </button>
+                    </div>
+                  ) : null}
+
                   {!voiceSessionActive ? (
                     <button
                       type="button"
@@ -1212,11 +1295,32 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
                       Start Voice Chat
                     </button>
                   ) : (
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-3 gap-2">
+                      <button
+                        type="button"
+                        onClick={handleToggleCallMic}
+                        className={`flex items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-[11px] font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                          micActive
+                            ? "border-[#E62E2D] bg-[#E62E2D]/30 text-white"
+                            : "border-white/25 bg-white/10 text-white hover:bg-white/20"
+                        }`}
+                      >
+                        {micActive ? (
+                          <>
+                            <MicOff className="h-3.5 w-3.5" />
+                            Stop
+                          </>
+                        ) : (
+                          <>
+                            <Mic className="h-3.5 w-3.5" />
+                            Speak
+                          </>
+                        )}
+                      </button>
                       <button
                         type="button"
                         onClick={handleToggleMute}
-                        className={`flex items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                        className={`flex items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-[11px] font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
                           voiceMuted
                             ? "border-amber-300/60 bg-amber-500/25 text-white"
                             : "border-white/25 bg-white/10 text-white hover:bg-white/20"
@@ -1224,22 +1328,22 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
                       >
                         {voiceMuted ? (
                           <>
-                            <MicOff className="h-4 w-4" />
+                            <VolumeX className="h-3.5 w-3.5" />
                             Unmute
                           </>
                         ) : (
                           <>
-                            <Mic className="h-4 w-4" />
-                            Mute
+                            <Volume2 className="h-3.5 w-3.5" />
+                            Audio
                           </>
                         )}
                       </button>
                       <button
                         type="button"
                         onClick={handleEndVoiceChat}
-                        className="flex items-center justify-center gap-2 rounded-full bg-[#E62E2D] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-brand-accent-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                        className="flex items-center justify-center gap-1.5 rounded-full bg-[#E62E2D] px-3 py-2 text-[11px] font-semibold text-white transition-colors hover:bg-brand-accent-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
                       >
-                        <PhoneOff className="h-4 w-4" />
+                        <PhoneOff className="h-3.5 w-3.5" />
                         End
                       </button>
                     </div>
@@ -1405,8 +1509,24 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
                   </p>
                 </div>
 
-                {/* Voice controls synced to video frame */}
+                {/* Voice controls + inline mic retry */}
                 <div className="space-y-2">
+                  {micError ? (
+                    <div
+                      role="status"
+                      className="flex items-center justify-between gap-2 rounded-lg border border-amber-300/40 bg-amber-500/15 px-2.5 py-2 text-[11px] text-amber-100"
+                    >
+                      <span className="leading-snug">{micError}</span>
+                      <button
+                        type="button"
+                        onClick={handleToggleCallMic}
+                        className="shrink-0 rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-bold text-white hover:bg-white/25"
+                      >
+                        Retry Mic
+                      </button>
+                    </div>
+                  ) : null}
+
                   {!voiceSessionActive ? (
                     <button
                       type="button"
@@ -1417,40 +1537,106 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
                       Start Video Call
                     </button>
                   ) : (
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <button
-                        type="button"
-                        onClick={handleToggleMute}
-                        className={`flex items-center justify-center gap-2 rounded-full border px-4 py-2.5 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
-                          voiceMuted
-                            ? "border-amber-300/60 bg-amber-500/25 text-white"
-                            : "border-white/25 bg-white/10 text-white hover:bg-white/20"
-                        }`}
+                    <>
+                      {/* Quick question chips + inline text input during active call */}
+                      <div className="flex flex-wrap gap-1.5">
+                        {[
+                          { label: "AI Solutions", prompt: "Which AI solutions does CLAAPS offer?" },
+                          { label: "Voice Agents", prompt: "What can AI Calling / Voice Agents handle?" },
+                          { label: "RAG Search", prompt: "How does RAG & Enterprise Knowledge Search work?" },
+                        ].map((chip) => (
+                          <button
+                            key={chip.label}
+                            type="button"
+                            onClick={() => answerCallPrompt(chip.prompt)}
+                            className="rounded-full border border-white/20 bg-white/10 px-2.5 py-1 text-[10px] font-semibold text-white/95 transition-colors hover:border-[#E62E2D]/80 hover:bg-white/20"
+                          >
+                            {chip.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      <form
+                        onSubmit={handleCallInputSubmit}
+                        className="flex items-center gap-1.5"
                       >
-                        {voiceMuted ? (
-                          <>
-                            <MicOff className="h-4 w-4" />
-                            Unmute
-                          </>
-                        ) : (
-                          <>
-                            <Mic className="h-4 w-4" />
-                            Mute
-                          </>
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleEndVoiceChat}
-                        className="flex items-center justify-center gap-2 rounded-full bg-[#E62E2D] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-brand-accent-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                      >
-                        <PhoneOff className="h-4 w-4" />
-                        End
-                      </button>
-                    </div>
+                        <label htmlFor="sandesh-video-input" className="sr-only">
+                          Type a question during the call
+                        </label>
+                        <input
+                          id="sandesh-video-input"
+                          type="text"
+                          value={callInput}
+                          onChange={(e) => setCallInput(e.target.value)}
+                          placeholder="Type a question during call..."
+                          autoComplete="off"
+                          className="min-w-0 flex-1 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs text-white placeholder:text-white/55 focus:border-white/50 focus:bg-white/15 focus:outline-none"
+                        />
+                        <button
+                          type="submit"
+                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E62E2D] text-white transition-colors hover:bg-brand-accent-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                          aria-label="Send question"
+                        >
+                          <Send className="h-3.5 w-3.5" />
+                        </button>
+                      </form>
+
+                      <div className="grid grid-cols-3 gap-2">
+                        <button
+                          type="button"
+                          onClick={handleToggleCallMic}
+                          className={`flex items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-[11px] font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                            micActive
+                              ? "border-[#E62E2D] bg-[#E62E2D]/30 text-white"
+                              : "border-white/25 bg-white/10 text-white hover:bg-white/20"
+                          }`}
+                        >
+                          {micActive ? (
+                            <>
+                              <MicOff className="h-3.5 w-3.5" />
+                              Stop
+                            </>
+                          ) : (
+                            <>
+                              <Mic className="h-3.5 w-3.5" />
+                              Speak
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleToggleMute}
+                          className={`flex items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-[11px] font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                            voiceMuted
+                              ? "border-amber-300/60 bg-amber-500/25 text-white"
+                              : "border-white/25 bg-white/10 text-white hover:bg-white/20"
+                          }`}
+                        >
+                          {voiceMuted ? (
+                            <>
+                              <VolumeX className="h-3.5 w-3.5" />
+                              Unmute
+                            </>
+                          ) : (
+                            <>
+                              <Volume2 className="h-3.5 w-3.5" />
+                              Audio
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleEndVoiceChat}
+                          className="flex items-center justify-center gap-1.5 rounded-full bg-[#E62E2D] px-3 py-2 text-[11px] font-semibold text-white transition-colors hover:bg-brand-accent-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                        >
+                          <PhoneOff className="h-3.5 w-3.5" />
+                          End
+                        </button>
+                      </div>
+                    </>
                   )}
                   <p className="text-center text-[10px] text-white/60">
-                    Local HTML5 video &amp; browser voice &bull; No external hotlinks
+                    Local HTML5 video &amp; browser voice &bull; PII masked locally
                   </p>
                 </div>
               </div>
