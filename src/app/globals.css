@@ -88,23 +88,6 @@
   }
 }
 
-@keyframes n8n-pulse-travel {
-  0% {
-    stroke-dashoffset: 100;
-    opacity: 0;
-  }
-  8% {
-    opacity: 1;
-  }
-  92% {
-    opacity: 1;
-  }
-  100% {
-    stroke-dashoffset: 0;
-    opacity: 0;
-  }
-}
-
 @keyframes n8n-node-breathe {
   0%,
   100% {
@@ -115,20 +98,14 @@
   }
 }
 
-.n8n-flow-dot {
-  animation: n8n-pulse-travel var(--pulse-duration, 3.2s) linear infinite;
-  animation-delay: var(--pulse-delay, 0s);
-}
-
 .n8n-node-ring {
   animation: n8n-node-breathe 4s ease-in-out infinite;
   animation-delay: var(--node-delay, 0s);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .n8n-flow-dot {
-    animation: none !important;
-    opacity: 0 !important;
+  .n8n-arrow-pulse {
+    display: none !important;
   }
 
   .n8n-node-ring {

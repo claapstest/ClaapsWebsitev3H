@@ -154,72 +154,82 @@ const ENDPOINT_NODES = [
   },
 ];
 
-function dotStyle(duration: string, delay: string): CSSProperties {
-  return {
-    "--pulse-duration": duration,
-    "--pulse-delay": delay,
-  } as CSSProperties;
-}
-
 export function N8nAutomationStrip() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none select-none rounded-2xl border border-line/80 bg-gradient-to-br from-surface-muted/90 via-white to-indigo-50/40 p-3 shadow-sm sm:p-4"
+      className="pointer-events-none select-none rounded-2xl border border-line-strong/80 bg-[#EEF2F6] p-3 shadow-sm sm:p-4"
     >
       {/* Subtle header bar */}
-      <div className="mb-2 flex items-center justify-between gap-2 border-b border-line/60 pb-2">
-        <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-muted">
+      <div className="mb-2 flex items-center justify-between gap-2 border-b border-line-strong/60 pb-2">
+        <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink-secondary">
           <span className="h-1.5 w-1.5 rounded-full bg-brand-accent/85" />
           <span>n8n AI Automation</span>
         </div>
-        <span className="text-[10px] font-medium text-ink-muted/80">
+        <span className="text-[10px] font-medium text-ink-muted">
           Live Orchestration
         </span>
       </div>
 
-      {/* Desktop / Tablet Node-and-Pulse Canvas */}
-      <div className="relative hidden h-[240px] w-full overflow-hidden rounded-xl bg-grid-subtle bg-grid-24 sm:block">
+      {/* Desktop / Tablet Node-and-Arrow Canvas */}
+      <div className="relative hidden h-[240px] w-full overflow-hidden rounded-xl border border-line/80 bg-[#F8FAFC] bg-grid-subtle bg-grid-24 sm:block">
         <svg
           viewBox="0 0 640 240"
           preserveAspectRatio="none"
           className="absolute inset-0 h-full w-full"
         >
+          <defs>
+            <marker
+              id="n8n-base-arrow"
+              viewBox="0 0 10 10"
+              refX="6"
+              refY="5"
+              markerWidth="5"
+              markerHeight="5"
+              orient="auto"
+            >
+              <path
+                d="M 1 1.5 L 8 5 L 1 8.5 L 3 5 Z"
+                fill="rgba(27, 20, 100, 0.28)"
+              />
+            </marker>
+          </defs>
+
           {DESKTOP_CONNECTORS.map((conn) => (
             <g key={conn.id}>
+              {/* Base connector line with subtle directional arrow */}
               <path
                 d={conn.d}
                 fill="none"
-                stroke="rgba(27, 20, 100, 0.14)"
+                stroke="rgba(27, 20, 100, 0.18)"
                 strokeWidth="1.5"
                 strokeDasharray={conn.dashed ? "4 5" : undefined}
+                markerMid="url(#n8n-base-arrow)"
                 vectorEffect="nonScalingStroke"
               />
-              <path
-                d={conn.d}
-                fill="none"
-                stroke={conn.color}
-                strokeWidth="9"
-                strokeLinecap="round"
-                strokeDasharray="0.5 99.5"
-                pathLength={100}
-                opacity="0.24"
-                vectorEffect="nonScalingStroke"
-                className="n8n-flow-dot"
-                style={dotStyle(conn.duration, conn.delay)}
-              />
-              <path
-                d={conn.d}
-                fill="none"
-                stroke={conn.color}
-                strokeWidth="4.5"
-                strokeLinecap="round"
-                strokeDasharray="0.5 99.5"
-                pathLength={100}
-                vectorEffect="nonScalingStroke"
-                className="n8n-flow-dot"
-                style={dotStyle(conn.duration, conn.delay)}
-              />
+              {/* Animated directional arrow moving along the connector */}
+              <g className="n8n-arrow-pulse">
+                <path
+                  d="M -6 -4.5 L 5 0 L -6 4.5 L -3 0 Z"
+                  fill={conn.color}
+                >
+                  <animateMotion
+                    dur={conn.duration}
+                    begin={conn.delay}
+                    repeatCount="indefinite"
+                    rotate="auto"
+                    path={conn.d}
+                  />
+                  <animate
+                    attributeName="opacity"
+                    values="0;1;1;0"
+                    keyTimes="0;0.12;0.88;1"
+                    dur={conn.duration}
+                    begin={conn.delay}
+                    repeatCount="indefinite"
+                  />
+                </path>
+              </g>
             </g>
           ))}
         </svg>
@@ -229,7 +239,7 @@ export function N8nAutomationStrip() {
           className="absolute -translate-x-1/2 -translate-y-1/2"
           style={{ left: "52.3%", top: "15.8%" }}
         >
-          <div className="flex items-center gap-1.5 rounded-full border border-line-strong/80 bg-white/95 px-2.5 py-1 shadow-sm backdrop-blur-sm">
+          <div className="flex items-center gap-1.5 rounded-full border border-line-strong/80 bg-white px-2.5 py-1 shadow-sm">
             <Cloud className="h-3 w-3 text-brand-primary" />
             <span className="whitespace-nowrap text-[10px] font-semibold text-brand-primary">
               Orchestrator
@@ -242,7 +252,7 @@ export function N8nAutomationStrip() {
           className="absolute -translate-x-1/2 -translate-y-1/2"
           style={{ left: "20.9%", top: "84.2%" }}
         >
-          <div className="flex items-center gap-1 rounded-full border border-line-strong/80 bg-white/95 px-2.5 py-1 shadow-sm backdrop-blur-sm">
+          <div className="flex items-center gap-1 rounded-full border border-line-strong/80 bg-white px-2.5 py-1 shadow-sm">
             <Zap className="h-3 w-3 text-brand-accent" />
             <span className="whitespace-nowrap text-[10px] font-semibold text-ink-secondary">
               Trigger
@@ -261,7 +271,7 @@ export function N8nAutomationStrip() {
               style={{ left: node.left, top: node.top }}
             >
               <div
-                className="n8n-node-ring flex flex-col items-center rounded-xl border border-line-strong/75 bg-white/95 px-2.5 py-2 shadow-sm backdrop-blur-sm"
+                className="n8n-node-ring flex flex-col items-center rounded-xl border border-line-strong/80 bg-white px-2.5 py-2 shadow-sm"
                 style={{ "--node-delay": node.delay } as CSSProperties}
               >
                 <div
@@ -290,7 +300,7 @@ export function N8nAutomationStrip() {
               className="absolute -translate-x-1/2 -translate-y-1/2"
               style={{ left: "90.3%", top: ep.top }}
             >
-              <div className="flex items-center gap-1 rounded-full border border-line-strong/75 bg-white/95 px-2.5 py-1 shadow-sm backdrop-blur-sm">
+              <div className="flex items-center gap-1 rounded-full border border-line-strong/80 bg-white px-2.5 py-1 shadow-sm">
                 <Icon className="h-3 w-3 text-brand-primary" />
                 <span className="whitespace-nowrap text-[10px] font-semibold text-ink-secondary">
                   {ep.label}
@@ -301,8 +311,8 @@ export function N8nAutomationStrip() {
         })}
       </div>
 
-      {/* Compact Mobile Node-and-Pulse Strip */}
-      <div className="relative flex items-center justify-between gap-2 rounded-xl bg-grid-subtle bg-grid-24 px-2 py-3.5 sm:hidden">
+      {/* Compact Mobile Node-and-Arrow Strip */}
+      <div className="relative flex items-center justify-between gap-2 rounded-xl border border-line/80 bg-[#F8FAFC] bg-grid-subtle bg-grid-24 px-2 py-3.5 sm:hidden">
         <svg
           viewBox="0 0 360 60"
           preserveAspectRatio="none"
@@ -311,35 +321,29 @@ export function N8nAutomationStrip() {
           <path
             d="M 45 30 L 315 30"
             fill="none"
-            stroke="rgba(27, 20, 100, 0.14)"
+            stroke="rgba(27, 20, 100, 0.18)"
             strokeWidth="1.5"
             vectorEffect="nonScalingStroke"
           />
-          <path
-            d="M 45 30 L 315 30"
-            fill="none"
-            stroke="#E62E2D"
-            strokeWidth="8"
-            strokeLinecap="round"
-            strokeDasharray="0.8 99.2"
-            pathLength={100}
-            opacity="0.25"
-            vectorEffect="nonScalingStroke"
-            className="n8n-flow-dot"
-            style={dotStyle("2.6s", "0s")}
-          />
-          <path
-            d="M 45 30 L 315 30"
-            fill="none"
-            stroke="#E62E2D"
-            strokeWidth="4"
-            strokeLinecap="round"
-            strokeDasharray="0.8 99.2"
-            pathLength={100}
-            vectorEffect="nonScalingStroke"
-            className="n8n-flow-dot"
-            style={dotStyle("2.6s", "0s")}
-          />
+          <g className="n8n-arrow-pulse">
+            <path d="M -5 -4 L 4 0 L -5 4 L -2.5 0 Z" fill="#E62E2D">
+              <animateMotion
+                dur="2.4s"
+                begin="0s"
+                repeatCount="indefinite"
+                rotate="auto"
+                path="M 45 30 L 315 30"
+              />
+              <animate
+                attributeName="opacity"
+                values="0;1;1;0"
+                keyTimes="0;0.12;0.88;1"
+                dur="2.4s"
+                begin="0s"
+                repeatCount="indefinite"
+              />
+            </path>
+          </g>
         </svg>
 
         {[
@@ -351,7 +355,7 @@ export function N8nAutomationStrip() {
           return (
             <div
               key={item.label}
-              className="relative z-10 flex items-center gap-1.5 rounded-lg border border-line-strong/80 bg-white/95 px-2.5 py-1.5 shadow-sm"
+              className="relative z-10 flex items-center gap-1.5 rounded-lg border border-line-strong/80 bg-white px-2.5 py-1.5 shadow-sm"
             >
               <Icon className="h-3.5 w-3.5 text-brand-primary" />
               <span className="text-[11px] font-semibold text-brand-primary">
