@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { Header } from "@/components/layout/Header";
@@ -28,13 +30,17 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const hasAvatarVideo = fs.existsSync(
+    path.join(process.cwd(), "public", "video", "sandesh-avatar.mp4")
+  );
+
   return (
     <html lang="en" className={inter.variable}>
       <body className="flex min-h-screen flex-col font-sans antialiased">
         <Header />
         <main className="flex-1">{children}</main>
         <Footer />
-        <ChatbotWidget />
+        <ChatbotWidget hasAvatarVideo={hasAvatarVideo} />
       </body>
     </html>
   );
