@@ -27,20 +27,22 @@ export function Header() {
   const isOverHero = isHome && !scrolled;
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
+    const onScroll = () => setScrolled(window.scrollY > 50);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  const headerBgClass = isHome
+    ? isOverHero
+      ? "bg-transparent border-b border-transparent"
+      : "bg-[#0D0A3B]/85 backdrop-blur-md border-b border-white/10 shadow-lg"
+    : "bg-[#0D0A3B] border-b border-white/10 shadow-md";
+
   return (
     <>
       <header
-        className={`${isHome ? "fixed left-0 right-0 top-0" : "sticky top-0"} z-40 transition-all duration-300 ${
-          isOverHero
-            ? "border-b border-white/10 bg-[#0D0A3B]/20 backdrop-blur-sm"
-            : "border-b border-white/15 bg-[#0D0A3B]/75 shadow-lg backdrop-blur-md"
-        }`}
+        className={`${isHome ? "fixed left-0 right-0 top-0" : "sticky top-0"} z-40 w-full transition-all duration-300 ${headerBgClass}`}
       >
         <div className="container-page flex h-[var(--header-height)] items-center justify-between gap-4">
           <Link
@@ -52,7 +54,7 @@ export function Header() {
           </Link>
 
           <nav
-            className="hidden min-w-0 items-center justify-center gap-0.5 lg:flex xl:gap-1"
+            className="hidden min-w-0 items-center justify-center gap-1 lg:flex xl:gap-1.5"
             aria-label="Primary navigation"
           >
             {NAV_ITEMS.map((item) => {
@@ -66,10 +68,10 @@ export function Header() {
                   key={item.href}
                   href={item.href}
                   aria-current={isActive ? "page" : undefined}
-                  className={`whitespace-nowrap rounded-control px-2 py-2 text-[13px] font-medium transition-colors xl:px-3 xl:text-sm ${
+                  className={`whitespace-nowrap text-[13px] transition-all xl:text-sm ${
                     isActive
-                      ? "bg-white/15 font-semibold text-white"
-                      : "text-white/90 hover:bg-white/10 hover:text-white"
+                      ? "rounded-full border border-blue-400/20 bg-blue-600/30 px-3 py-1.5 font-medium text-white"
+                      : "rounded-full border border-transparent px-2.5 py-1.5 font-medium text-white/80 hover:text-white xl:px-3"
                   }`}
                 >
                   {item.label}
