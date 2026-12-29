@@ -103,9 +103,35 @@
   animation-delay: var(--node-delay, 0s);
 }
 
+@keyframes claaps-presenter-talking {
+  0%,
+  100% {
+    transform: scale(1.02) translateY(0px);
+  }
+  25% {
+    transform: scale(1.035) translateY(-1.5px);
+  }
+  50% {
+    transform: scale(1.025) translateY(0.5px);
+  }
+  75% {
+    transform: scale(1.04) translateY(-1px);
+  }
+}
+
+.claaps-presenter-talking {
+  animation: claaps-presenter-talking 1.1s ease-in-out infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .n8n-arrow-pulse {
     display: none !important;
+  }
+
+  .claaps-presenter-talking {
+    animation: none !important;
+    transform: none !important;
   }
 
   .n8n-node-ring {

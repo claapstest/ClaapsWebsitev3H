@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   Mic,
@@ -63,49 +64,22 @@ function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
 
 const WAVE_BAR_HEIGHTS = [35, 65, 95, 55, 100, 72, 48, 86, 40];
 
-function SandeshMonogram({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
-  const dim =
-    size === "sm"
-      ? "h-9 w-9"
-      : size === "lg"
-        ? "h-16 w-16"
-        : "h-10 w-10";
-  const fontSize = size === "lg" ? 19 : 16;
-
-  return (
-    <span
-      className={`inline-flex ${dim} shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#2B228F] via-[#1B1464] to-[#E62E2D] shadow-sm ring-1 ring-white/25`}
-      aria-hidden="true"
-    >
-      <svg
-        viewBox="0 0 36 36"
-        className="h-full w-full select-none"
-        fill="none"
-        aria-hidden="true"
-      >
-        <text
-          x="18"
-          y="18.5"
-          textAnchor="middle"
-          dominantBaseline="central"
-          fill="#FFFFFF"
-          fontSize={fontSize}
-          fontWeight="800"
-          fontFamily="Inter, system-ui, sans-serif"
-        >
-          S
-        </text>
-      </svg>
-    </span>
-  );
-}
-
 function SandeshAvatar({ size = "md" }: { size?: "sm" | "md" }) {
   const outerDim = size === "sm" ? "h-9 w-9" : "h-10 w-10";
 
   return (
     <span className={`relative inline-flex ${outerDim} shrink-0`} aria-hidden="true">
-      <SandeshMonogram size={size} />
+      <span
+        className={`inline-flex ${outerDim} shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#1B1464] shadow-sm ring-1 ring-white/25`}
+      >
+        <Image
+          src="/images/sandesh-presenter.jpg"
+          alt=""
+          width={40}
+          height={40}
+          className="h-full w-full object-cover object-top"
+        />
+      </span>
       <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[#0D0A3B] bg-emerald-400">
         <span className="absolute inset-0 rounded-full bg-emerald-400 opacity-75 animate-ping motion-reduce:hidden" />
       </span>
@@ -494,7 +468,7 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
                     <video
                       ref={videoRef}
                       src="/video/sandesh-avatar.mp4"
-                      poster="/brand/claaps-logo.png"
+                      poster="/images/sandesh-presenter.jpg"
                       autoPlay={!prefersReducedMotion}
                       muted
                       loop
@@ -504,56 +478,42 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
                       aria-label="Sandesh AI video agent"
                     />
                   ) : (
-                    <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_top,_rgba(56,48,163,0.55),_rgba(13,10,59,0.96)_70%)] p-4 text-center">
+                    <div className="relative h-full w-full overflow-hidden bg-[#09062D]">
+                      <Image
+                        src="/images/sandesh-presenter.jpg"
+                        alt="Sandesh, CLAAPS AI Video Assistant"
+                        fill
+                        sizes="360px"
+                        className={`object-cover object-top transition-transform duration-300 ${
+                          voiceStatus === "speaking" && !prefersReducedMotion
+                            ? "claaps-presenter-talking"
+                            : voiceStatus === "listening" && !prefersReducedMotion
+                              ? "scale-[1.03]"
+                              : "scale-100"
+                        }`}
+                      />
+                      {/* Subtle gradient vignette for badge legibility */}
                       <div
-                        className="pointer-events-none absolute inset-0 opacity-[0.14]"
-                        style={{
-                          backgroundImage:
-                            "radial-gradient(rgba(255,255,255,0.5) 1px, transparent 1px)",
-                          backgroundSize: "18px 18px",
-                        }}
+                        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#09062D]/70 via-transparent to-[#09062D]/35"
                         aria-hidden="true"
                       />
-
-                      <div className="relative flex h-24 w-24 items-center justify-center">
-                        {!prefersReducedMotion ? (
-                          <>
-                            <span
-                              className={`claaps-orb-ring absolute inset-0 rounded-full ${
-                                voiceStatus === "listening"
-                                  ? "bg-[#E62E2D]/45"
-                                  : voiceStatus === "speaking"
-                                    ? "bg-emerald-400/40"
-                                    : "bg-blue-400/20"
-                              }`}
-                              aria-hidden="true"
-                            />
-                            <span
-                              className={`claaps-orb-ring absolute inset-2.5 rounded-full ${
-                                voiceStatus === "listening"
-                                  ? "bg-[#E62E2D]/35"
-                                  : voiceStatus === "speaking"
-                                    ? "bg-emerald-400/30"
-                                    : "bg-indigo-300/20"
-                              }`}
-                              style={{ animationDelay: "0.55s" }}
-                              aria-hidden="true"
-                            />
-                          </>
-                        ) : null}
-                        <span className="relative z-10">
-                          <SandeshMonogram size="lg" />
-                        </span>
-                      </div>
-
-                      <p className="relative z-10 mt-1 text-xs font-bold tracking-wide text-white">
-                        Sandesh &middot; AI Video Agent
-                      </p>
-                      <p className="relative z-10 text-[10px] text-white/65">
-                        CLAAPS Interactive Stage
-                      </p>
                     </div>
                   )}
+
+                  {/* Quick "Speak now" mic pill on standby / ready (Freshworks-style) */}
+                  {!voiceSessionActive ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleStartVoiceChat();
+                        setTimeout(() => beginVoiceListeningTurn(), 50);
+                      }}
+                      className="absolute bottom-2.5 left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-white/25 bg-[#09062D]/85 px-3 py-1 text-[11px] font-semibold text-white shadow-md backdrop-blur-sm transition-colors hover:bg-[#E62E2D] focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    >
+                      <Mic className="h-3 w-3" aria-hidden="true" />
+                      Speak now
+                    </button>
+                  ) : null}
 
                   {/* Top corner live call timer */}
                   <div className="absolute inset-x-2.5 top-2.5 flex items-center justify-between gap-2">
@@ -570,45 +530,47 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
                     </span>
                   </div>
 
-                  {/* Bottom status & waveform overlay */}
-                  <div className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between gap-2">
-                    <span
-                      className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#0D0A3B]/80 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-sm"
-                      aria-live="polite"
-                    >
+                  {/* Bottom status & waveform overlay (shown during active call) */}
+                  {voiceSessionActive ? (
+                    <div className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between gap-2">
                       <span
-                        className={`h-1.5 w-1.5 rounded-full ${
-                          voiceStatus === "listening"
-                            ? "bg-[#E62E2D] animate-pulse motion-reduce:animate-none"
-                            : voiceStatus === "speaking"
-                              ? "bg-emerald-400 animate-pulse motion-reduce:animate-none"
-                              : voiceStatus === "muted"
-                                ? "bg-amber-400"
-                                : "bg-white/60"
-                        }`}
-                      />
-                      {statusLabel}
-                    </span>
-
-                    {(voiceStatus === "listening" || voiceStatus === "speaking") &&
-                    !prefersReducedMotion ? (
-                      <span
-                        className="inline-flex h-5 items-center gap-0.5 rounded-full border border-white/15 bg-[#0D0A3B]/80 px-2 backdrop-blur-sm"
-                        aria-hidden="true"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#0D0A3B]/80 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-sm"
+                        aria-live="polite"
                       >
-                        {WAVE_BAR_HEIGHTS.slice(0, 5).map((pct, i) => (
-                          <span
-                            key={i}
-                            className="claaps-wave-bar w-0.5 rounded-full bg-[#E62E2D]"
-                            style={{
-                              height: `${Math.max(35, pct)}%`,
-                              animationDelay: `${i * 0.1}s`,
-                            }}
-                          />
-                        ))}
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            voiceStatus === "listening"
+                              ? "bg-[#E62E2D] animate-pulse motion-reduce:animate-none"
+                              : voiceStatus === "speaking"
+                                ? "bg-emerald-400 animate-pulse motion-reduce:animate-none"
+                                : voiceStatus === "muted"
+                                  ? "bg-amber-400"
+                                  : "bg-white/60"
+                          }`}
+                        />
+                        {statusLabel}
                       </span>
-                    ) : null}
-                  </div>
+
+                      {(voiceStatus === "listening" || voiceStatus === "speaking") &&
+                      !prefersReducedMotion ? (
+                        <span
+                          className="inline-flex h-5 items-center gap-0.5 rounded-full border border-white/15 bg-[#0D0A3B]/80 px-2 backdrop-blur-sm"
+                          aria-hidden="true"
+                        >
+                          {WAVE_BAR_HEIGHTS.slice(0, 5).map((pct, i) => (
+                            <span
+                              key={i}
+                              className="claaps-wave-bar w-0.5 rounded-full bg-[#E62E2D]"
+                              style={{
+                                height: `${Math.max(35, pct)}%`,
+                                animationDelay: `${i * 0.1}s`,
+                              }}
+                            />
+                          ))}
+                        </span>
+                      ) : null}
+                    </div>
+                  ) : null}
                 </div>
               </div>
 
