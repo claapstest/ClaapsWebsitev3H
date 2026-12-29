@@ -30,9 +30,10 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const hasAvatarVideo = fs.existsSync(
-    path.join(process.cwd(), "public", "video", "sandesh-avatar.mp4")
+  const hasAgentVideo = fs.existsSync(
+    path.join(process.cwd(), "public", "video", "agent-loop.mp4")
   );
+  const agentName = process.env.NEXT_PUBLIC_AGENT_NAME || "CLAAPS Guide";
 
   return (
     <html lang="en" className={inter.variable}>
@@ -40,7 +41,7 @@ export default function RootLayout({
         <Header />
         <main className="flex-1">{children}</main>
         <Footer />
-        <ChatbotWidget hasAvatarVideo={hasAvatarVideo} />
+        <ChatbotWidget agentName={agentName} hasAgentVideo={hasAgentVideo} />
       </body>
     </html>
   );
