@@ -33,9 +33,6 @@ interface PipelineNodeSpec {
   top: string;
   accent: "primary" | "accent";
   delay: string;
-  summary: string;
-  sampleLabel: string;
-  samplePayload: string;
 }
 
 const DESKTOP_CONNECTORS: ConnectorSpec[] = [
@@ -125,13 +122,6 @@ const PIPELINE_NODES: PipelineNodeSpec[] = [
     top: "51.7%",
     accent: "primary",
     delay: "0s",
-    summary: "Captures user intent and redacts sensitive fields before routing.",
-    sampleLabel: "Sample Input Event",
-    samplePayload: `{
-  "channel": "web-assistant",
-  "intent": "demo_request",
-  "pii_masked": true
-}`,
   },
   {
     id: "workflow",
@@ -142,13 +132,6 @@ const PIPELINE_NODES: PipelineNodeSpec[] = [
     top: "51.7%",
     accent: "accent",
     delay: "0.45s",
-    summary: "Validates schema rules, applies branching logic, and schedules tasks.",
-    sampleLabel: "Workflow Decision",
-    samplePayload: `{
-  "route": "rag_lookup_then_notify",
-  "approval_gate": "enabled",
-  "retry_policy": "3x backoff"
-}`,
   },
   {
     id: "api",
@@ -159,13 +142,6 @@ const PIPELINE_NODES: PipelineNodeSpec[] = [
     top: "51.7%",
     accent: "primary",
     delay: "0.9s",
-    summary: "Retrieves cited policy snippets and queries approved internal endpoints.",
-    sampleLabel: "Retrieved Context",
-    samplePayload: `{
-  "sources": ["sop-onboarding.md", "faq-security"],
-  "citations_verified": true,
-  "latency_mode": "local"
-}`,
   },
   {
     id: "execute",
@@ -176,13 +152,6 @@ const PIPELINE_NODES: PipelineNodeSpec[] = [
     top: "51.7%",
     accent: "accent",
     delay: "1.35s",
-    summary: "Dispatches structured outputs to CRM, Docs, and Ops queues with audit logs.",
-    sampleLabel: "Action Output",
-    samplePayload: `{
-  "targets": ["CRM", "Docs", "Ops"],
-  "reference_id": "CLP-DEMO01",
-  "status": "completed"
-}`,
   },
 ];
 
@@ -386,28 +355,6 @@ export function N8nAutomationStrip() {
             </button>
           );
         })}
-      </div>
-
-      {/* Interactive Step Payload / Output Preview */}
-      <div className="mt-3 rounded-xl border border-[#0D0A3B]/15 bg-[#0D0A3B] p-3 text-white">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-2">
-          <p className="text-[11px] font-bold">
-            <span className="mr-1.5 text-[#FF6B6A]">{activeNode.step}</span>
-            {activeNode.label} &mdash;{" "}
-            <span className="font-normal text-white/75">
-              {activeNode.sampleLabel}
-            </span>
-          </p>
-          <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-white/80">
-            Illustrative
-          </span>
-        </div>
-        <p className="mt-2 text-[11px] leading-snug text-white/80">
-          {activeNode.summary}
-        </p>
-        <pre className="mt-2 overflow-x-auto rounded-lg bg-black/25 p-2 font-mono text-[10px] leading-relaxed text-blue-100">
-          {activeNode.samplePayload}
-        </pre>
       </div>
     </div>
   );
