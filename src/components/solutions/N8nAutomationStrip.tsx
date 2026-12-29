@@ -172,7 +172,7 @@ export function N8nAutomationStrip() {
       <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-line-strong/60 pb-2">
         <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#0D0A3B]">
           <span className="h-2 w-2 rounded-full bg-[#E62E2D]" />
-          <span>n8n AI Automation</span>
+          <span>Automation</span>
         </div>
         <span className="rounded-full border border-[#0D0A3B]/15 bg-white px-2 py-0.5 text-[10px] font-semibold text-[#0D0A3B]">
           Step {activeNode.step} &middot; {activeNode.label}
