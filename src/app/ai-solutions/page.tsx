@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getSolutionCategories, solutions } from "@/content/solutions";
+import { N8nAutomationStrip } from "@/components/solutions/N8nAutomationStrip";
 import { SolutionsCatalog } from "@/components/solutions/SolutionsCatalog";
 import { CtaBand } from "@/components/home/CtaBand";
 
@@ -15,21 +16,26 @@ export default function AiSolutionsPage() {
 
   return (
     <>
-      <section className="border-b border-line bg-white py-14 sm:py-16">
+      <section className="relative overflow-hidden border-b border-line bg-white py-12 sm:py-14">
         <div className="container-page">
-          <div className="max-w-3xl space-y-4">
-            <p className="section-eyebrow">
-              <span className="h-1.5 w-1.5 rounded-full bg-brand-accent" />
-              AI Solutions Catalogue
-            </p>
-            <h1 className="text-4xl font-extrabold tracking-tight text-brand-primary sm:text-5xl">
-              Practical AI solutions built to fit your workflow
-            </h1>
-            <p className="section-copy">
-              Browse and filter across our five core AI categories. Entries
-              currently marked Draft or Illustrative are editable templates
-              stored locally in TypeScript.
-            </p>
+          <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-10">
+            <div className="space-y-4 lg:col-span-6">
+              <p className="section-eyebrow">
+                <span className="h-1.5 w-1.5 rounded-full bg-brand-accent" />
+                AI Solutions Catalogue
+              </p>
+              <h1 className="text-4xl font-extrabold tracking-tight text-brand-primary sm:text-5xl">
+                Practical AI solutions built to fit your workflow
+              </h1>
+              <p className="section-copy">
+                Browse and filter across our five core AI categories. Entries
+                currently marked Draft or Illustrative are editable templates
+                stored locally in TypeScript.
+              </p>
+            </div>
+            <div className="lg:col-span-6">
+              <N8nAutomationStrip />
+            </div>
           </div>
         </div>
       </section>
