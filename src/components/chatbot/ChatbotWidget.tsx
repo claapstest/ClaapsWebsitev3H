@@ -97,22 +97,60 @@ const INITIAL_MESSAGES: ChatMessage[] = [
 
 const WAVE_BAR_HEIGHTS = [35, 65, 95, 55, 100, 72, 48, 86, 40];
 
+function SandeshMonogram({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
+  const dim =
+    size === "sm"
+      ? "h-9 w-9"
+      : size === "lg"
+        ? "h-16 w-16"
+        : "h-10 w-10";
+  const fontSize = size === "lg" ? 19 : 16;
+
+  return (
+    <span
+      className={`inline-flex ${dim} shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#2B228F] via-[#1B1464] to-[#E62E2D] shadow-sm ring-1 ring-white/25`}
+      aria-hidden="true"
+    >
+      <svg
+        viewBox="0 0 36 36"
+        className="h-full w-full select-none"
+        fill="none"
+        aria-hidden="true"
+      >
+        <text
+          x="18"
+          y="18.5"
+          textAnchor="middle"
+          dominantBaseline="central"
+          fill="#FFFFFF"
+          fontSize={fontSize}
+          fontWeight="800"
+          fontFamily="Inter, system-ui, sans-serif"
+        >
+          S
+        </text>
+      </svg>
+    </span>
+  );
+}
+
 function SandeshAvatar({ size = "md" }: { size?: "sm" | "md" }) {
   const outerDim = size === "sm" ? "h-9 w-9" : "h-10 w-10";
-  const dotDim = size === "sm" ? "h-2.5 w-2.5" : "h-2.5 w-2.5";
 
   return (
     <span className={`relative inline-flex ${outerDim} shrink-0`} aria-hidden="true">
-      <span className="inline-flex h-full w-full items-center justify-center overflow-hidden rounded-full border border-white/25 bg-gradient-to-br from-[#2B228F] via-[#1B1464] to-[#E62E2D] text-sm font-extrabold leading-none text-white shadow-sm">
-        S
-      </span>
-      <span
-        className={`absolute bottom-0 right-0 ${dotDim} rounded-full border-2 border-[#0D0A3B] bg-emerald-400`}
-      >
+      <SandeshMonogram size={size} />
+      <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[#0D0A3B] bg-emerald-400">
         <span className="absolute inset-0 rounded-full bg-emerald-400 opacity-75 animate-ping motion-reduce:hidden" />
       </span>
     </span>
   );
+}
+
+function formatCallDuration(seconds: number): string {
+  const mins = Math.floor(seconds / 60);
+  const secs = seconds % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
 export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
@@ -133,6 +171,7 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
   const [voiceMuted, setVoiceMuted] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus>("ready");
   const [videoFailed, setVideoFailed] = useState(false);
+  const [callSeconds, setCallSeconds] = useState(0);
   const [lastUserTranscript, setLastUserTranscript] = useState<string>("");
   const [lastUserRedacted, setLastUserRedacted] = useState(false);
   const [lastBotTranscript, setLastBotTranscript] = useState<string>(
@@ -430,6 +469,17 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
   function handleEndVoiceChat() {
     stopAllVoice();
   }
+
+  useEffect(() => {
+    if (!voiceSessionActive) {
+      setCallSeconds(0);
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setCallSeconds((prev) => prev + 1);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [voiceSessionActive]);
 
   useEffect(() => {
     const vid = videoRef.current;
@@ -1093,12 +1143,12 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
                 </div>
               </div>
             ) : (
-              /* VIDEO PREVIEW MODE — Local HTML5 Video Avatar with Safe Fallback */
+              /* VIDEO PREVIEW MODE — Finished CLAAPS Visual Stage & Local HTML5 Video */
               <div className="flex min-h-0 flex-1 flex-col justify-between bg-gradient-to-b from-[#0D0A3B] via-[#151053] to-[#0D0A3B] p-4 text-white">
                 <div className="space-y-3">
-                  {/* Video frame synced with voice/speaking state */}
+                  {/* Video stage synced with live voice/speaking state */}
                   <div
-                    className={`relative aspect-[16/10] w-full overflow-hidden rounded-xl border-2 bg-[#0B0830] transition-all ${
+                    className={`relative aspect-[16/10] w-full overflow-hidden rounded-xl border-2 bg-[#09062D] transition-all ${
                       voiceStatus === "speaking"
                         ? "border-emerald-400/90 shadow-[0_0_24px_rgba(52,211,153,0.35)]"
                         : voiceStatus === "listening"
@@ -1117,43 +1167,79 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
                         playsInline
                         onError={() => setVideoFailed(true)}
                         className="h-full w-full object-cover"
-                        aria-label="Sandesh local video avatar preview"
+                        aria-label="Sandesh AI video agent"
                       />
                     ) : (
-                      <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-[#0D0A3B] via-[#1B1464] to-[#1E293B] p-4 text-center">
-                        <div className="relative flex h-16 w-16 items-center justify-center">
-                          {(voiceStatus === "listening" || voiceStatus === "speaking") &&
-                          !prefersReducedMotion ? (
-                            <span
-                              className={`claaps-orb-ring absolute inset-0 rounded-full ${
-                                voiceStatus === "listening"
-                                  ? "bg-[#E62E2D]/45"
-                                  : "bg-emerald-400/40"
-                              }`}
-                              aria-hidden="true"
-                            />
+                      <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_top,_rgba(56,48,163,0.55),_rgba(13,10,59,0.96)_70%)] p-4 text-center">
+                        <div
+                          className="pointer-events-none absolute inset-0 opacity-[0.14]"
+                          style={{
+                            backgroundImage:
+                              "radial-gradient(rgba(255,255,255,0.5) 1px, transparent 1px)",
+                            backgroundSize: "18px 18px",
+                          }}
+                          aria-hidden="true"
+                        />
+
+                        <div className="relative flex h-24 w-24 items-center justify-center">
+                          {!prefersReducedMotion ? (
+                            <>
+                              <span
+                                className={`claaps-orb-ring absolute inset-0 rounded-full ${
+                                  voiceStatus === "listening"
+                                    ? "bg-[#E62E2D]/45"
+                                    : voiceStatus === "speaking"
+                                      ? "bg-emerald-400/40"
+                                      : "bg-blue-400/20"
+                                }`}
+                                aria-hidden="true"
+                              />
+                              <span
+                                className={`claaps-orb-ring absolute inset-2.5 rounded-full ${
+                                  voiceStatus === "listening"
+                                    ? "bg-[#E62E2D]/35"
+                                    : voiceStatus === "speaking"
+                                      ? "bg-emerald-400/30"
+                                      : "bg-indigo-300/20"
+                                }`}
+                                style={{ animationDelay: "0.55s" }}
+                                aria-hidden="true"
+                              />
+                            </>
                           ) : null}
-                          <span className="relative z-10 inline-flex h-14 w-14 items-center justify-center rounded-full border border-white/25 bg-gradient-to-br from-[#2B228F] via-[#1B1464] to-[#E62E2D] text-xl font-extrabold text-white shadow-md">
-                            S
+                          <span className="relative z-10">
+                            <SandeshMonogram size="lg" />
                           </span>
                         </div>
-                        <p className="text-xs font-semibold text-white">
-                          Video Avatar Preview Ready
+
+                        <p className="relative z-10 mt-1 text-xs font-bold tracking-wide text-white">
+                          Sandesh &middot; AI Video Agent
                         </p>
-                        <p className="max-w-[240px] text-[10px] leading-snug text-white/65">
-                          Add{" "}
-                          <code className="rounded bg-white/10 px-1 py-0.5 font-mono text-[10px] text-white/90">
-                            public/video/sandesh-avatar.mp4
-                          </code>{" "}
-                          to play a local looping avatar ($0 cost).
+                        <p className="relative z-10 text-[10px] text-white/65">
+                          CLAAPS Interactive Stage
                         </p>
                       </div>
                     )}
 
-                    {/* Status & waveform overlay */}
+                    {/* Top corner live call timer */}
+                    <div className="absolute inset-x-2.5 top-2.5 flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#0D0A3B]/80 px-2 py-0.5 text-[10px] font-semibold text-white/90 backdrop-blur-sm">
+                        <span
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            voiceSessionActive ? "bg-emerald-400" : "bg-white/50"
+                          }`}
+                        />
+                        {voiceSessionActive ? "Live" : "Standby"}
+                      </span>
+                      <span className="rounded-full border border-white/15 bg-[#0D0A3B]/80 px-2 py-0.5 font-mono text-[10px] font-semibold text-white/90 backdrop-blur-sm">
+                        {formatCallDuration(callSeconds)}
+                      </span>
+                    </div>
+
+                    {/* Bottom status & waveform overlay */}
                     <div className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between gap-2">
                       <span
-                        className="inline-flex items-center gap-1.5 rounded-full bg-[#0D0A3B]/80 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-sm border border-white/15"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#0D0A3B]/80 px-2.5 py-1 text-[10px] font-semibold text-white backdrop-blur-sm"
                         aria-live="polite"
                       >
                         <span
@@ -1173,7 +1259,7 @@ export function ChatbotWidget({ hasAvatarVideo = false }: ChatbotWidgetProps) {
                       {(voiceStatus === "listening" || voiceStatus === "speaking") &&
                       !prefersReducedMotion ? (
                         <span
-                          className="inline-flex h-5 items-center gap-0.5 rounded-full bg-[#0D0A3B]/80 px-2 backdrop-blur-sm border border-white/15"
+                          className="inline-flex h-5 items-center gap-0.5 rounded-full border border-white/15 bg-[#0D0A3B]/80 px-2 backdrop-blur-sm"
                           aria-hidden="true"
                         >
                           {WAVE_BAR_HEIGHTS.slice(0, 5).map((pct, i) => (
