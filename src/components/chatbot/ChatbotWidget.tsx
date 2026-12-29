@@ -4,11 +4,14 @@ import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowRight,
-  Bot,
   MessageSquare,
+  Mic,
+  MicOff,
   Search,
   Send,
   ShieldAlert,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import {
@@ -39,13 +42,60 @@ interface ChatMessage {
   redacted?: boolean;
 }
 
+interface SpeechRecognitionAlternativeLike {
+  transcript: string;
+}
+
+interface SpeechRecognitionResultLike {
+  0: SpeechRecognitionAlternativeLike;
+}
+
+interface SpeechRecognitionEventLike {
+  results: ArrayLike<SpeechRecognitionResultLike>;
+}
+
+interface SpeechRecognitionLike {
+  lang: string;
+  interimResults: boolean;
+  maxAlternatives: number;
+  start: () => void;
+  stop: () => void;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+}
+
+type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
+
+function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
+  if (typeof window === "undefined") return null;
+  const win = window as unknown as {
+    SpeechRecognition?: SpeechRecognitionCtor;
+    webkitSpeechRecognition?: SpeechRecognitionCtor;
+  };
+  return win.SpeechRecognition || win.webkitSpeechRecognition || null;
+}
+
 const INITIAL_MESSAGES: ChatMessage[] = [
   {
     id: "welcome",
     role: "bot",
-    text: chatbotGreeting,
+    text: `Hi! I'm Sandesh, your CLAAPS AI Assistant. ${chatbotGreeting.replace(/^Hi! I’m the CLAAPS Assistant\.\s*/i, "")}`,
   },
 ];
+
+function SandeshAvatar({ size = "md" }: { size?: "sm" | "md" }) {
+  const dim = size === "sm" ? "h-8 w-8" : "h-9 w-9";
+  return (
+    <span
+      className={`relative inline-flex ${dim} shrink-0 items-center justify-center rounded-full border border-white/25 bg-gradient-to-br from-[#2B228F] via-brand-primary to-brand-accent text-xs font-extrabold tracking-tight text-white shadow-sm`}
+      aria-hidden="true"
+    >
+      S
+      <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-brand-primary bg-emerald-400" />
+    </span>
+  );
+}
 
 export function ChatbotWidget() {
   const [open, setOpen] = useState(false);
@@ -53,6 +103,12 @@ export function ChatbotWidget() {
   const [inputFocused, setInputFocused] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
+
+  // Zero-API browser voice controls
+  const [isListening, setIsListening] = useState(false);
+  const [voiceReplyEnabled, setVoiceReplyEnabled] = useState(false);
+  const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
 
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -67,7 +123,8 @@ export function ChatbotWidget() {
     return filterRelatedFaqs(trimmed, 4);
   }, [input]);
 
-  const showTypingMatches = input.trim().length > 0 && relatedSuggestions.length > 0;
+  const showTypingMatches =
+    input.trim().length > 0 && relatedSuggestions.length > 0;
   const showEmptySuggestions = input.trim().length === 0 && inputFocused;
 
   useEffect(() => {
@@ -79,6 +136,12 @@ export function ChatbotWidget() {
   useEffect(() => {
     if (open) {
       inputRef.current?.focus();
+    } else {
+      recognitionRef.current?.stop();
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      setIsListening(false);
     }
   }, [open]);
 
@@ -103,6 +166,93 @@ export function ChatbotWidget() {
     return () => window.removeEventListener("keydown", handleGlobalKey);
   }, [open, inputFocused, input]);
 
+  useEffect(() => {
+    return () => {
+      recognitionRef.current?.stop();
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  function speakText(text: string) {
+    if (!voiceReplyEnabled) return;
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      setVoiceNotice("Voice reply is not supported in this browser.");
+      return;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate = 1;
+      utterance.pitch = 1;
+      window.speechSynthesis.speak(utterance);
+    } catch {
+      setVoiceNotice("Unable to play voice reply in this browser.");
+    }
+  }
+
+  function handleToggleVoiceReply() {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      setVoiceNotice("Voice replies (SpeechSynthesis) are not supported in this browser.");
+      return;
+    }
+    setVoiceNotice(null);
+    setVoiceReplyEnabled((prev) => {
+      const next = !prev;
+      if (!next) window.speechSynthesis.cancel();
+      return next;
+    });
+  }
+
+  function handleToggleListening() {
+    if (isListening) {
+      recognitionRef.current?.stop();
+      setIsListening(false);
+      return;
+    }
+
+    const Ctor = getSpeechRecognitionCtor();
+    if (!Ctor) {
+      setVoiceNotice(
+        "Voice input (SpeechRecognition) is not supported in this browser. Try Chrome or Edge, or type your question."
+      );
+      return;
+    }
+
+    try {
+      setVoiceNotice(null);
+      const recognition = new Ctor();
+      recognition.lang = "en-US";
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.onresult = (event) => {
+        const transcript = event.results?.[0]?.[0]?.transcript?.trim() || "";
+        if (transcript) {
+          setInput(transcript);
+          inputRef.current?.focus();
+        }
+      };
+
+      recognition.onerror = () => {
+        setVoiceNotice("Could not capture voice input. Please check mic permissions or type instead.");
+        setIsListening(false);
+      };
+
+      recognition.onend = () => {
+        setIsListening(false);
+      };
+
+      recognitionRef.current = recognition;
+      setIsListening(true);
+      recognition.start();
+    } catch {
+      setVoiceNotice("Unable to start voice recognition in this browser.");
+      setIsListening(false);
+    }
+  }
+
   function askFaq(faq: ChatbotFaqItem) {
     const userMsg: ChatMessage = {
       id: `u-${Date.now()}`,
@@ -120,6 +270,7 @@ export function ChatbotWidget() {
     setMessages((prev) => [...prev, userMsg, botMsg]);
     setInput("");
     setActiveIndex(-1);
+    speakText(faq.answer);
   }
 
   function sendFreeText(rawText: string) {
@@ -136,11 +287,15 @@ export function ChatbotWidget() {
     };
 
     const match = matchChatbotReply(sanitized);
+    const botReplyText = match
+      ? match.answer
+      : "I couldn’t find an exact match in our local FAQ yet. Please reach out on our Contact page and our team will gladly help with your specific question.";
+
     const botMsg: ChatMessage = match
       ? {
           id: `b-${Date.now() + 1}`,
           role: "bot",
-          text: match.answer,
+          text: botReplyText,
           href: match.followUpHref,
           linkLabel: match.followUpLabel,
           relatedIds: match.relatedIds,
@@ -148,7 +303,7 @@ export function ChatbotWidget() {
       : {
           id: `b-${Date.now() + 1}`,
           role: "bot",
-          text: "I couldn’t find an exact match in our local FAQ yet. Please reach out on our Contact page and our team will gladly help with your specific question.",
+          text: botReplyText,
           href: "/contact",
           linkLabel: "Go to Contact page",
         };
@@ -156,6 +311,7 @@ export function ChatbotWidget() {
     setMessages((prev) => [...prev, userMsg, botMsg]);
     setInput("");
     setActiveIndex(-1);
+    speakText(botReplyText);
   }
 
   function handleSubmit(e: FormEvent) {
@@ -193,43 +349,90 @@ export function ChatbotWidget() {
             id="claaps-chatbot-dialog"
             role="dialog"
             aria-modal="false"
-            aria-label="CLAAPS Assistant chat panel"
+            aria-label="Ask Sandesh — CLAAPS AI Assistant"
             initial={prefersReducedMotion ? false : { opacity: 0, y: 12, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: prefersReducedMotion ? 0 : 12, scale: prefersReducedMotion ? 1 : 0.97 }}
+            exit={{
+              opacity: 0,
+              y: prefersReducedMotion ? 0 : 12,
+              scale: prefersReducedMotion ? 1 : 0.97,
+            }}
             transition={{
               duration: prefersReducedMotion ? 0 : 0.2,
               ease: [0.16, 1, 0.3, 1],
             }}
-            className="pointer-events-auto flex h-[520px] max-h-[calc(100dvh-5.5rem)] w-[calc(100vw-2rem)] max-w-[380px] flex-col overflow-hidden rounded-card border border-line bg-white shadow-elevated"
+            className="pointer-events-auto flex h-[540px] max-h-[calc(100dvh-5.5rem)] w-[calc(100vw-2rem)] max-w-[390px] flex-col overflow-hidden rounded-card border border-line bg-white shadow-elevated"
           >
             {/* Header */}
-            <div className="flex items-center justify-between bg-brand-primary px-4 py-3.5 text-white">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15">
-                  <Bot className="h-4 w-4 text-white" aria-hidden="true" />
-                </span>
-                <div>
-                  <p className="text-sm font-semibold leading-tight">
-                    CLAAPS Assistant
+            <div className="flex items-center justify-between gap-2 bg-brand-primary px-4 py-3 text-white">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <SandeshAvatar size="md" />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold leading-tight">
+                    Sandesh
                   </p>
-                  <p className="text-[11px] text-white/75">
-                    Local FAQ &bull; Zero paid APIs
+                  <p className="truncate text-[11px] text-white/75">
+                    CLAAPS AI Assistant &bull; Local FAQ
                   </p>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setOpen(false);
-                  toggleButtonRef.current?.focus();
-                }}
-                className="rounded-md p-1.5 text-white/80 hover:bg-white/15 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                aria-label="Close CLAAPS assistant"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              <div className="flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  onClick={handleToggleVoiceReply}
+                  className={`rounded-md p-1.5 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                    voiceReplyEnabled
+                      ? "bg-brand-accent text-white"
+                      : "text-white/80 hover:bg-white/15 hover:text-white"
+                  }`}
+                  aria-pressed={voiceReplyEnabled}
+                  aria-label={
+                    voiceReplyEnabled
+                      ? "Turn off voice replies"
+                      : "Turn on voice replies"
+                  }
+                  title={
+                    voiceReplyEnabled
+                      ? "Voice replies enabled"
+                      : "Enable browser voice replies"
+                  }
+                >
+                  {voiceReplyEnabled ? (
+                    <Volume2 className="h-4 w-4" />
+                  ) : (
+                    <VolumeX className="h-4 w-4" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    toggleButtonRef.current?.focus();
+                  }}
+                  className="rounded-md p-1.5 text-white/80 hover:bg-white/15 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  aria-label="Close Sandesh assistant"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
             </div>
+
+            {voiceNotice ? (
+              <div
+                role="status"
+                className="flex items-start justify-between gap-2 border-b border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900"
+              >
+                <span>{voiceNotice}</span>
+                <button
+                  type="button"
+                  onClick={() => setVoiceNotice(null)}
+                  className="shrink-0 font-semibold text-amber-700 hover:text-amber-900"
+                  aria-label="Dismiss voice notice"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ) : null}
 
             {/* Messages */}
             <div
@@ -316,7 +519,7 @@ export function ChatbotWidget() {
               <div ref={endRef} />
             </div>
 
-            {/* Dynamic related questions & suggested chips inside search box area */}
+            {/* Dynamic related questions & search/voice input */}
             <div className="border-t border-line bg-white">
               {showTypingMatches ? (
                 <div className="border-b border-line bg-surface-muted/70 px-3 py-2">
@@ -389,9 +592,9 @@ export function ChatbotWidget() {
 
               <form
                 onSubmit={handleSubmit}
-                className="flex items-center gap-2 p-3"
+                className="flex items-center gap-1.5 p-3"
                 role="search"
-                aria-label="Search CLAAPS FAQs or ask a question"
+                aria-label="Search CLAAPS FAQs or ask Sandesh"
               >
                 <div className="relative flex-1">
                   <Search
@@ -410,7 +613,9 @@ export function ChatbotWidget() {
                     onFocus={() => setInputFocused(true)}
                     onBlur={() => setTimeout(() => setInputFocused(false), 120)}
                     onKeyDown={handleInputKeyDown}
-                    placeholder="Search FAQs or ask a question..."
+                    placeholder={
+                      isListening ? "Listening..." : "Ask Sandesh or search FAQs..."
+                    }
                     role="combobox"
                     aria-expanded={showTypingMatches}
                     aria-controls={showTypingMatches ? listboxId : undefined}
@@ -425,6 +630,24 @@ export function ChatbotWidget() {
                   />
                 </div>
                 <button
+                  type="button"
+                  onClick={handleToggleListening}
+                  className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary ${
+                    isListening
+                      ? "animate-pulse border-brand-accent bg-brand-accent/15 text-brand-accent"
+                      : "border-line-strong bg-surface-muted text-brand-primary hover:border-brand-primary hover:bg-brand-primary/5"
+                  }`}
+                  aria-pressed={isListening}
+                  aria-label={isListening ? "Stop voice input" : "Start voice input"}
+                  title="Browser Speech-to-Text (zero paid APIs)"
+                >
+                  {isListening ? (
+                    <MicOff className="h-4 w-4" />
+                  ) : (
+                    <Mic className="h-4 w-4" />
+                  )}
+                </button>
+                <button
                   type="submit"
                   className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-brand-accent text-white transition-colors hover:bg-brand-accent-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
                   aria-label="Send message"
@@ -433,7 +656,7 @@ export function ChatbotWidget() {
                 </button>
               </form>
               <p className="px-3 pb-2.5 text-[10px] text-ink-muted">
-                Emails, phones, cards &amp; API keys are redacted locally before display.
+                Zero paid APIs &bull; Emails, phones, cards &amp; API keys masked locally.
               </p>
             </div>
           </motion.section>
@@ -444,17 +667,33 @@ export function ChatbotWidget() {
         ref={toggleButtonRef}
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="pointer-events-auto inline-flex items-center gap-2.5 rounded-full bg-brand-primary px-4 py-3 text-sm font-semibold text-white shadow-elevated transition-colors hover:bg-brand-primary-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2"
+        className="pointer-events-auto inline-flex items-center gap-2.5 rounded-full bg-brand-primary py-2 pl-2.5 pr-4 text-left text-white shadow-elevated transition-colors hover:bg-brand-primary-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2"
         aria-expanded={open}
         aria-controls="claaps-chatbot-dialog"
-        aria-label={open ? "Close CLAAPS assistant" : "Open CLAAPS assistant"}
+        aria-label={
+          open
+            ? "Close Ask Sandesh, CLAAPS AI Assistant"
+            : "Open Ask Sandesh, CLAAPS AI Assistant"
+        }
       >
         {open ? (
-          <X className="h-5 w-5" />
+          <>
+            <X className="ml-1.5 h-5 w-5" />
+            <span className="text-sm font-semibold">Close</span>
+          </>
         ) : (
           <>
-            <MessageSquare className="h-5 w-5 text-brand-accent" aria-hidden="true" />
-            <span className="hidden sm:inline">Ask CLAAPS</span>
+            <SandeshAvatar size="sm" />
+            <span className="hidden flex-col leading-tight sm:flex">
+              <span className="text-xs font-bold">Ask Sandesh</span>
+              <span className="text-[10px] text-white/75">
+                CLAAPS AI Assistant
+              </span>
+            </span>
+            <MessageSquare
+              className="h-4 w-4 text-brand-accent sm:hidden"
+              aria-hidden="true"
+            />
           </>
         )}
       </button>

@@ -58,14 +58,24 @@ export async function POST(request: Request) {
     }
 
     const referenceId = `CLP-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+    const receivedAt = new Date().toISOString();
+
+    // Safe env-based notification recipient lookup (no hardcoded secrets)
+    const notificationRecipient =
+      process.env.CONTACT_NOTIFICATION_EMAIL ||
+      process.env.NEXT_PUBLIC_COMPANY_EMAIL ||
+      "info@claaps.com";
+    const deliveryMode = process.env.CONTACT_WEBHOOK_URL
+      ? "webhook-configured"
+      : "local-preview";
 
     // Never log secrets, emails, or raw message payloads.
-    // Only log non-sensitive metadata for operational traceability.
-    console.info("[contact] Inquiry accepted", {
+    console.info("[contact] Demo / inquiry accepted", {
       referenceId,
       hasCompany: Boolean(parsed.data.company),
       service: parsed.data.service || "general",
-      receivedAt: new Date().toISOString(),
+      deliveryMode,
+      receivedAt,
     });
 
     return NextResponse.json(
@@ -73,6 +83,18 @@ export async function POST(request: Request) {
         ok: true,
         referenceId,
         message: "Thank you for contacting CLAAPS Technology & Services.",
+        confirmation: {
+          submittedAt: receivedAt,
+          sender: {
+            name: parsed.data.name,
+            email: parsed.data.email,
+            service: parsed.data.service || "General Inquiry / Demo",
+          },
+          internalNotification: {
+            recipient: notificationRecipient,
+            deliveryMode,
+          },
+        },
       },
       { status: 201 }
     );

@@ -1,6 +1,13 @@
 "use client";
 
-import { AlertCircle, CheckCircle2, Loader2, Send } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Loader2,
+  MailCheck,
+  Send,
+  ShieldCheck,
+} from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 
@@ -8,10 +15,20 @@ interface ContactFormProps {
   solutionTitles: string[];
 }
 
+interface BookingConfirmation {
+  referenceId: string;
+  submittedAt: string;
+  senderName: string;
+  senderEmail: string;
+  service: string;
+  internalRecipient: string;
+  deliveryMode: string;
+}
+
 export function ContactForm({ solutionTitles }: ContactFormProps) {
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState<string>("");
-  const [referenceId, setReferenceId] = useState<string>("");
+  const [confirmation, setConfirmation] = useState<BookingConfirmation | null>(null);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -47,7 +64,15 @@ export function ContactForm({ solutionTitles }: ContactFormProps) {
         return;
       }
 
-      setReferenceId(data?.referenceId || "");
+      setConfirmation({
+        referenceId: data?.referenceId || "CLP-OK",
+        submittedAt: data?.confirmation?.submittedAt || new Date().toISOString(),
+        senderName: data?.confirmation?.sender?.name || payload.name,
+        senderEmail: data?.confirmation?.sender?.email || payload.email,
+        service: data?.confirmation?.sender?.service || payload.service || "General Inquiry / Demo",
+        internalRecipient: data?.confirmation?.internalNotification?.recipient || "info@claaps.com",
+        deliveryMode: data?.confirmation?.internalNotification?.deliveryMode || "local-preview",
+      });
       setStatus("success");
       form.reset();
     } catch {
@@ -56,32 +81,110 @@ export function ContactForm({ solutionTitles }: ContactFormProps) {
     }
   }
 
-  if (status === "success") {
+  if (status === "success" && confirmation) {
+    const formattedTime = new Date(confirmation.submittedAt).toLocaleString(
+      undefined,
+      {
+        dateStyle: "medium",
+        timeStyle: "short",
+      }
+    );
+
     return (
-      <div className="rounded-card border border-emerald-200 bg-emerald-50/70 p-8 text-center">
-        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
-          <CheckCircle2 className="h-6 w-6" />
-        </span>
-        <h3 className="mt-4 text-xl font-bold text-brand-primary">
-          Inquiry Received
-        </h3>
-        <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink-secondary">
-          Thank you for reaching out to CLAAPS Technology &amp; Services. Our team
-          will review your message and respond promptly.
-        </p>
-        {referenceId ? (
-          <p className="mt-3 text-xs font-semibold text-ink-muted">
-            Reference ID: <span className="font-mono text-brand-primary">{referenceId}</span>
+      <div className="space-y-5 rounded-card border border-emerald-200 bg-emerald-50/70 p-6 sm:p-8">
+        <div className="text-center">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+            <CheckCircle2 className="h-6 w-6" />
+          </span>
+          <h3 className="mt-4 text-xl font-bold text-brand-primary">
+            Demo / Inquiry Confirmed
+          </h3>
+          <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-ink-secondary">
+            Thank you, <strong>{confirmation.senderName}</strong>. Your request
+            has been validated and recorded with reference{" "}
+            <span className="rounded bg-white px-2 py-0.5 font-mono text-xs font-bold text-brand-primary border border-emerald-200">
+              {confirmation.referenceId}
+            </span>
+            .
           </p>
-        ) : null}
-        <Button
-          type="button"
-          variant="secondary"
-          className="mt-6"
-          onClick={() => setStatus("idle")}
-        >
-          Send another message
-        </Button>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="rounded-xl border border-emerald-200/80 bg-white p-4">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.1em] text-brand-primary">
+              <MailCheck className="h-4 w-4 text-emerald-600" />
+              Sender Confirmation
+            </div>
+            <dl className="mt-3 space-y-1.5 text-xs text-ink-secondary">
+              <div className="flex justify-between gap-2">
+                <dt className="text-ink-muted">Reply-to Email</dt>
+                <dd className="truncate font-semibold text-brand-primary">
+                  {confirmation.senderEmail}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-ink-muted">Topic</dt>
+                <dd className="truncate font-semibold text-brand-primary">
+                  {confirmation.service}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-ink-muted">Submitted</dt>
+                <dd className="font-medium">{formattedTime}</dd>
+              </div>
+            </dl>
+          </div>
+
+          <div className="rounded-xl border border-emerald-200/80 bg-white p-4">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.1em] text-brand-primary">
+              <ShieldCheck className="h-4 w-4 text-brand-accent" />
+              CLAAPS Internal Routing
+            </div>
+            <dl className="mt-3 space-y-1.5 text-xs text-ink-secondary">
+              <div className="flex justify-between gap-2">
+                <dt className="text-ink-muted">Recipient</dt>
+                <dd className="truncate font-semibold text-brand-primary">
+                  {confirmation.internalRecipient}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-ink-muted">Delivery Mode</dt>
+                <dd className="font-semibold text-brand-primary">
+                  {confirmation.deliveryMode === "webhook-configured"
+                    ? "Webhook Configured"
+                    : "Local Preview Mode"}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-ink-muted">Reference</dt>
+                <dd className="font-mono font-bold text-brand-primary">
+                  {confirmation.referenceId}
+                </dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+
+        <p className="text-center text-[11px] text-ink-muted">
+          Note: In zero-cost local mode, no paid email API is called until{" "}
+          <code className="rounded bg-white px-1 py-0.5 font-mono text-[10px] text-brand-primary">
+            CONTACT_WEBHOOK_URL
+          </code>{" "}
+          is configured in your environment.
+        </p>
+
+        <div className="text-center">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              setConfirmation(null);
+              setStatus("idle");
+            }}
+          >
+            Submit another request
+          </Button>
+        </div>
       </div>
     );
   }
@@ -193,7 +296,7 @@ export function ContactForm({ solutionTitles }: ContactFormProps) {
             </>
           ) : (
             <>
-              Send Message
+              Request a Demo
               <Send className="h-4 w-4" />
             </>
           )}
