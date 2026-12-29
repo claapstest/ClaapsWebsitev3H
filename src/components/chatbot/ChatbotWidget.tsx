@@ -14,6 +14,7 @@ import {
   PhoneOff,
   Send,
   ShieldAlert,
+  User,
   Volume2,
   VolumeX,
   X,
@@ -38,7 +39,11 @@ import type { ChatbotFaqItem } from "@/types/solution";
 export interface ChatbotWidgetProps {
   agentName?: string;
   hasAgentVideo?: boolean;
+  hasSpeakingVideo?: boolean;
+  hasAgentPortrait?: boolean;
   videoSrc?: string;
+  speakingVideoSrc?: string;
+  portraitSrc?: string;
 }
 
 type VoiceStatus = "ready" | "listening" | "speaking" | "muted";
@@ -94,45 +99,36 @@ function getSpeechRecognitionCtor(): SpeechRecognitionCtor | null {
 
 const WAVE_BAR_HEIGHTS = [34, 62, 92, 54, 100, 74, 46, 84, 38];
 
-function AgentMonogram({
-  initial,
+function AgentPortraitAvatar({
+  src,
+  alt,
+  failed,
+  onError,
   size = "md",
 }: {
-  initial: string;
-  size?: "sm" | "md" | "lg";
+  src: string;
+  alt: string;
+  failed: boolean;
+  onError: () => void;
+  size?: "sm" | "md";
 }) {
-  const dim =
-    size === "sm"
-      ? "h-8 w-8"
-      : size === "lg"
-        ? "h-16 w-16"
-        : "h-9 w-9";
-  const fontSize = size === "lg" ? 18 : 15;
+  const dim = size === "sm" ? "h-8 w-8" : "h-9 w-9";
 
   return (
     <span
-      className={`inline-flex ${dim} shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#2B228F] via-[#1B1464] to-[#E62E2D] shadow-sm ring-1 ring-white/25`}
-      aria-hidden="true"
+      className={`inline-flex ${dim} shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-[#2B228F] via-[#1B1464] to-[#0D0A3B] shadow-sm ring-1 ring-white/25`}
     >
-      <svg
-        viewBox="0 0 36 36"
-        className="h-full w-full select-none"
-        fill="none"
-        aria-hidden="true"
-      >
-        <text
-          x="18"
-          y="18.5"
-          textAnchor="middle"
-          dominantBaseline="central"
-          fill="#FFFFFF"
-          fontSize={fontSize}
-          fontWeight="800"
-          fontFamily="Inter, system-ui, sans-serif"
-        >
-          {initial}
-        </text>
-      </svg>
+      {!failed ? (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          src={src}
+          alt={alt}
+          onError={onError}
+          className="h-full w-full object-cover object-top"
+        />
+      ) : (
+        <User className="h-4 w-4 text-white/80" aria-hidden="true" />
+      )}
     </span>
   );
 }
@@ -162,10 +158,12 @@ function mapSpeechError(code?: string): string {
 export function ChatbotWidget({
   agentName = "CLAAPS Guide",
   hasAgentVideo = false,
+  hasSpeakingVideo = false,
+  hasAgentPortrait = true,
   videoSrc = "/video/agent-loop.mp4",
+  speakingVideoSrc = "/video/agent-speaking.mp4",
+  portraitSrc = "/images/agent-portrait.jpg",
 }: ChatbotWidgetProps) {
-  const initialLetter = (agentName.trim()[0] || "C").toUpperCase();
-
   const [open, setOpen] = useState(false);
   const [stageExpanded, setStageExpanded] = useState(true);
   const [callActive, setCallActive] = useState(false);
@@ -173,7 +171,9 @@ export function ChatbotWidget({
   const [ttsEnabled, setTtsEnabled] = useState(false);
   const [micActive, setMicActive] = useState(false);
   const [micError, setMicError] = useState<string | null>(null);
-  const [videoFailed, setVideoFailed] = useState(false);
+  const [idleVideoFailed, setIdleVideoFailed] = useState(false);
+  const [speakingVideoFailed, setSpeakingVideoFailed] = useState(false);
+  const [portraitFailed, setPortraitFailed] = useState(!hasAgentPortrait);
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus>("ready");
   const [isTyping, setIsTyping] = useState(false);
 
@@ -190,7 +190,8 @@ export function ChatbotWidget({
   ]);
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const idleVideoRef = useRef<HTMLVideoElement>(null);
+  const speakingVideoRef = useRef<HTMLVideoElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const toggleButtonRef = useRef<HTMLButtonElement>(null);
@@ -232,16 +233,27 @@ export function ChatbotWidget({
   }, [callActive]);
 
   useEffect(() => {
-    const vid = videoRef.current;
-    if (!vid || !stageExpanded) return;
+    const idleVid = idleVideoRef.current;
+    const speakVid = speakingVideoRef.current;
+    if (!stageExpanded || !open) return;
+
     if (prefersReducedMotion) {
-      vid.pause();
-    } else {
-      vid.play().catch(() => {
+      idleVid?.pause();
+      speakVid?.pause();
+      return;
+    }
+
+    idleVid?.play().catch(() => {
+      // Autoplay may be blocked by browser policy
+    });
+    if (voiceStatus === "speaking") {
+      speakVid?.play().catch(() => {
         // Autoplay may be blocked by browser policy
       });
+    } else {
+      speakVid?.pause();
     }
-  }, [stageExpanded, open, prefersReducedMotion]);
+  }, [stageExpanded, open, voiceStatus, prefersReducedMotion]);
 
   useEffect(() => {
     if (open) {
@@ -544,7 +556,13 @@ export function ChatbotWidget({
             <header className="flex shrink-0 items-center justify-between gap-2 bg-[#0D0A3B] px-4 py-3 text-white">
               <div className="flex min-w-0 items-center gap-2.5">
                 <div className="relative shrink-0">
-                  <AgentMonogram initial={initialLetter} size="md" />
+                  <AgentPortraitAvatar
+                    src={portraitSrc}
+                    alt={`${agentName} portrait`}
+                    failed={portraitFailed}
+                    onError={() => setPortraitFailed(true)}
+                    size="md"
+                  />
                   <span
                     className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[#0D0A3B] bg-emerald-400"
                     aria-hidden="true"
@@ -576,89 +594,96 @@ export function ChatbotWidget({
             <div className="shrink-0 bg-[#0D0A3B]">
               {stageExpanded ? (
                 <div className="relative aspect-video w-full overflow-hidden bg-[#09062D]">
-                  {hasAgentVideo && !videoFailed ? (
+                  {/* Base layer: portrait or subtle gradient silhouette fallback */}
+                  {!portraitFailed ? (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={portraitSrc}
+                      alt={`${agentName} presenter portrait`}
+                      onError={() => setPortraitFailed(true)}
+                      className="absolute inset-0 h-full w-full object-cover object-top"
+                    />
+                  ) : (
+                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-[radial-gradient(ellipse_at_top,_rgba(56,48,163,0.6),_rgba(13,10,59,0.96)_72%)]">
+                      <span className="inline-flex h-16 w-16 items-center justify-center rounded-full border border-white/20 bg-white/10">
+                        <User className="h-8 w-8 text-white/75" aria-hidden="true" />
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Optional idle looping video cross-faded cleanly over portrait */}
+                  {hasAgentVideo && !idleVideoFailed ? (
                     <video
-                      ref={videoRef}
+                      ref={idleVideoRef}
                       src={videoSrc}
                       autoPlay={!prefersReducedMotion}
                       muted
                       loop
                       playsInline
-                      onError={() => setVideoFailed(true)}
-                      className="h-full w-full object-cover"
+                      onError={() => setIdleVideoFailed(true)}
+                      className={`absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-500 ${
+                        voiceStatus === "speaking" &&
+                        hasSpeakingVideo &&
+                        !speakingVideoFailed
+                          ? "opacity-0"
+                          : "opacity-100"
+                      }`}
                       aria-label={`${agentName} video stage`}
                     />
-                  ) : (
-                    <div className="relative flex h-full w-full flex-col items-center justify-center bg-[radial-gradient(ellipse_at_top,_rgba(56,48,163,0.6),_rgba(13,10,59,0.96)_72%)] text-center">
-                      <div
-                        className="pointer-events-none absolute inset-0 opacity-[0.14]"
-                        style={{
-                          backgroundImage:
-                            "radial-gradient(rgba(255,255,255,0.5) 1px, transparent 1px)",
-                          backgroundSize: "18px 18px",
-                        }}
-                        aria-hidden="true"
-                      />
+                  ) : null}
 
-                      <div className="relative flex h-24 w-24 items-center justify-center">
-                        {(callActive || micActive || voiceStatus === "speaking") &&
-                        !prefersReducedMotion ? (
-                          <>
-                            <span
-                              className={`claaps-orb-ring absolute inset-0 rounded-full ${
-                                micActive
-                                  ? "bg-[#E62E2D]/45"
-                                  : voiceStatus === "speaking"
-                                    ? "bg-emerald-400/40"
-                                    : "bg-blue-400/25"
-                              }`}
-                              aria-hidden="true"
-                            />
-                            <span
-                              className={`claaps-orb-ring absolute inset-2.5 rounded-full ${
-                                micActive
-                                  ? "bg-[#E62E2D]/35"
-                                  : voiceStatus === "speaking"
-                                    ? "bg-emerald-400/30"
-                                    : "bg-indigo-300/20"
-                              }`}
-                              style={{ animationDelay: "0.5s" }}
-                              aria-hidden="true"
-                            />
-                          </>
-                        ) : null}
-                        <span className="relative z-10">
-                          <AgentMonogram initial={initialLetter} size="lg" />
-                        </span>
-                      </div>
+                  {/* Optional speaking video cross-faded in when speechSynthesis is active */}
+                  {hasSpeakingVideo && !speakingVideoFailed ? (
+                    <video
+                      ref={speakingVideoRef}
+                      src={speakingVideoSrc}
+                      muted
+                      loop
+                      playsInline
+                      onError={() => setSpeakingVideoFailed(true)}
+                      className={`absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-500 ${
+                        voiceStatus === "speaking" ? "opacity-100" : "opacity-0"
+                      }`}
+                      aria-label={`${agentName} speaking video`}
+                    />
+                  ) : null}
 
-                      {/* Subtle waveform bars */}
-                      <div
-                        className="relative z-10 mt-2 flex h-5 items-center justify-center gap-1"
-                        aria-hidden="true"
-                      >
-                        {WAVE_BAR_HEIGHTS.map((pct, i) => {
-                          const active =
-                            (micActive || voiceStatus === "speaking") &&
-                            !prefersReducedMotion;
-                          return (
-                            <span
-                              key={i}
-                              className={`w-1 rounded-full ${
-                                active
-                                  ? "claaps-wave-bar bg-[#E62E2D]"
-                                  : "bg-white/25"
-                              }`}
-                              style={{
-                                height: active ? `${pct}%` : "28%",
-                                animationDelay: `${i * 0.08}s`,
-                              }}
-                            />
-                          );
-                        })}
-                      </div>
+                  {/* Subtle dark scrim so controls & waveform remain legible over portrait */}
+                  <div
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0D0A3B]/80 via-transparent to-[#0D0A3B]/35"
+                    aria-hidden="true"
+                  />
+
+                  {/* Subtle active speaking/listening ring */}
+                  {(micActive || voiceStatus === "speaking") &&
+                  !prefersReducedMotion ? (
+                    <div
+                      className={`pointer-events-none absolute inset-0 ring-2 ring-inset ${
+                        micActive ? "ring-[#E62E2D]" : "ring-emerald-400/90"
+                      }`}
+                      aria-hidden="true"
+                    />
+                  ) : null}
+
+                  {/* Waveform indicator above controls when listening or speaking */}
+                  {(micActive || voiceStatus === "speaking") &&
+                  !prefersReducedMotion ? (
+                    <div
+                      className="pointer-events-none absolute inset-x-0 bottom-14 flex h-5 items-center justify-center gap-1"
+                      aria-hidden="true"
+                    >
+                      {WAVE_BAR_HEIGHTS.map((pct, i) => (
+                        <span
+                          key={i}
+                          className="claaps-wave-bar w-1 rounded-full bg-[#E62E2D]"
+                          style={{
+                            height: `${pct}%`,
+                            animationDelay: `${i * 0.08}s`,
+                          }}
+                        />
+                      ))}
                     </div>
-                  )}
+                  ) : null}
 
                   {/* Top status & timer pill */}
                   <div className="pointer-events-none absolute inset-x-2.5 top-2.5 flex items-center justify-between gap-2">
@@ -1060,7 +1085,13 @@ export function ChatbotWidget({
         ) : (
           <>
             <span className="relative shrink-0">
-              <AgentMonogram initial={initialLetter} size="sm" />
+              <AgentPortraitAvatar
+                src={portraitSrc}
+                alt={`${agentName} portrait`}
+                failed={portraitFailed}
+                onError={() => setPortraitFailed(true)}
+                size="sm"
+              />
               <span
                 className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[#0D0A3B] bg-emerald-400"
                 aria-hidden="true"
