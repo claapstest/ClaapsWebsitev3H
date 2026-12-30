@@ -30,6 +30,10 @@ import {
 } from "@/content/chatbotFaq";
 import { redactPii } from "@/lib/redactPii";
 import type { ChatbotFaqItem } from "@/types/solution";
+import {
+  SandeshAvatarStage,
+  type SandeshExpressionKey,
+} from "./SandeshAvatarStage";
 
 export interface ChatbotWidgetProps {
   agentName?: string;
@@ -44,13 +48,7 @@ export interface ChatbotWidgetProps {
 
 type VoiceStatus = "ready" | "listening" | "speaking";
 
-type ExpressionKey =
-  | "idle"
-  | "smile"
-  | "speak1"
-  | "speak2"
-  | "speak3"
-  | "blink";
+type ExpressionKey = SandeshExpressionKey;
 
 interface ChatMessage {
   id: string;
@@ -285,9 +283,8 @@ export function ChatbotWidget({
   const [micError, setMicError] = useState<string | null>(null);
   const [idleVideoFailed, setIdleVideoFailed] = useState(false);
   const [speakingVideoFailed, setSpeakingVideoFailed] = useState(false);
-  const [portraitFailed, setPortraitFailed] = useState(!hasAgentPortrait);
+  const [portraitFailed] = useState(!hasAgentPortrait);
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus>("ready");
-  const [expression, setExpression] = useState<ExpressionKey>("smile");
   const [isTyping, setIsTyping] = useState(false);
 
   const [input, setInput] = useState("");
@@ -306,7 +303,7 @@ export function ChatbotWidget({
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const idleVideoRef = useRef<HTMLVideoElement>(null);
   const speakingVideoRef = useRef<HTMLVideoElement>(null);
-  const speakCadenceRef = useRef<number | null>(null);
+  const queuedPhonemeRef = useRef<SandeshExpressionKey | null>(null);
   const speakStepRef = useRef(0);
   const audioEnabledRef = useRef(audioEnabled);
   const endRef = useRef<HTMLDivElement>(null);
@@ -316,59 +313,13 @@ export function ChatbotWidget({
 
   audioEnabledRef.current = audioEnabled;
 
-  // Preload all pixel-locked photorealistic expression frames once on open
+  // Warm up browser voices list for Indian male voice selection
   useEffect(() => {
     if (!open || typeof window === "undefined") return;
-    const keys: ExpressionKey[] = hasBlinkFrame
-      ? ["idle", "smile", "speak1", "speak2", "speak3", "blink"]
-      : ["idle", "smile", "speak1", "speak2", "speak3"];
-    for (const key of keys) {
-      const img = new Image();
-      img.src = EXPRESSION_FRAMES[key];
-    }
-    // Warm up browser voices list for Indian male voice selection
     if ("speechSynthesis" in window) {
       window.speechSynthesis.getVoices();
     }
-  }, [open, hasBlinkFrame]);
-
-  // Natural idle expressions: warm smile when paused + subtle periodic blinks
-  useEffect(() => {
-    if (!open || prefersReducedMotion || voiceStatus === "speaking") {
-      if (voiceStatus !== "speaking") {
-        setExpression("smile");
-      }
-      return;
-    }
-
-    let blinkTimeout: number | undefined;
-    let smileToggle = true;
-
-    const scheduleIdleCycle = () => {
-      const waitMs = 3400 + Math.random() * 2400;
-      blinkTimeout = window.setTimeout(() => {
-        if (hasBlinkFrame) {
-          setExpression("blink");
-          blinkTimeout = window.setTimeout(() => {
-            smileToggle = !smileToggle;
-            setExpression(smileToggle ? "smile" : "idle");
-            scheduleIdleCycle();
-          }, 140);
-        } else {
-          smileToggle = !smileToggle;
-          setExpression(smileToggle ? "smile" : "idle");
-          scheduleIdleCycle();
-        }
-      }, waitMs);
-    };
-
-    setExpression("smile");
-    scheduleIdleCycle();
-
-    return () => {
-      if (blinkTimeout !== undefined) window.clearTimeout(blinkTimeout);
-    };
-  }, [open, voiceStatus, hasBlinkFrame, prefersReducedMotion]);
+  }, [open]);
 
   const suggestedFaqs = useMemo(() => getSuggestedFaqs(), []);
 
@@ -447,38 +398,11 @@ export function ChatbotWidget({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function clearSpeakCadence() {
-    if (speakCadenceRef.current !== null) {
-      window.clearInterval(speakCadenceRef.current);
-      speakCadenceRef.current = null;
-    }
-  }
-
-  function startSpeakCadence() {
-    clearSpeakCadence();
-    if (prefersReducedMotion) return;
-    const sequence: ExpressionKey[] = [
-      "speak1",
-      "speak2",
-      "speak3",
-      "speak1",
-      "speak2",
-      "smile",
-      "speak3",
-      "speak1",
-    ];
-    speakCadenceRef.current = window.setInterval(() => {
-      speakStepRef.current += 1;
-      setExpression(sequence[speakStepRef.current % sequence.length]);
-    }, 185);
-  }
-
   function stopSpeechAndMic() {
-    clearSpeakCadence();
+    queuedPhonemeRef.current = null;
     setMicActive(false);
     setMicError(null);
     setVoiceStatus("ready");
-    setExpression("smile");
     try {
       recognitionRef.current?.stop();
     } catch {
@@ -497,7 +421,7 @@ export function ChatbotWidget({
     }
     try {
       window.speechSynthesis.cancel();
-      clearSpeakCadence();
+      queuedPhonemeRef.current = null;
 
       const utterance = new SpeechSynthesisUtterance(text);
       const { voice, isMale } = pickIndianMaleVoice();
@@ -512,34 +436,32 @@ export function ChatbotWidget({
 
       utterance.onstart = () => {
         setVoiceStatus("speaking");
-        setExpression(prefersReducedMotion ? "idle" : "speak1");
-        startSpeakCadence();
       };
 
       utterance.onboundary = (event) => {
         if (prefersReducedMotion) return;
         const snippet = text.slice(event.charIndex, event.charIndex + 8);
         speakStepRef.current += 1;
-        setExpression(chooseExpressionForWord(snippet, speakStepRef.current));
+        queuedPhonemeRef.current = chooseExpressionForWord(
+          snippet,
+          speakStepRef.current
+        );
       };
 
       utterance.onend = () => {
-        clearSpeakCadence();
+        queuedPhonemeRef.current = null;
         setVoiceStatus("ready");
-        setExpression("smile");
       };
 
       utterance.onerror = () => {
-        clearSpeakCadence();
+        queuedPhonemeRef.current = null;
         setVoiceStatus("ready");
-        setExpression("smile");
       };
 
       window.speechSynthesis.speak(utterance);
     } catch {
-      clearSpeakCadence();
+      queuedPhonemeRef.current = null;
       setVoiceStatus("ready");
-      setExpression("smile");
     }
   }
 
@@ -548,12 +470,11 @@ export function ChatbotWidget({
       const next = !prev;
       audioEnabledRef.current = next;
       if (!next) {
-        clearSpeakCadence();
+        queuedPhonemeRef.current = null;
         if (typeof window !== "undefined" && "speechSynthesis" in window) {
           window.speechSynthesis.cancel();
         }
         setVoiceStatus("ready");
-        setExpression("smile");
       }
       return next;
     });
@@ -569,7 +490,6 @@ export function ChatbotWidget({
       recognitionRef.current = null;
       setMicActive(false);
       setVoiceStatus("ready");
-      setExpression("smile");
       return;
     }
 
@@ -588,7 +508,7 @@ export function ChatbotWidget({
       // ignore
     }
     recognitionRef.current = null;
-    clearSpeakCadence();
+    queuedPhonemeRef.current = null;
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
@@ -627,7 +547,6 @@ export function ChatbotWidget({
         }
         setMicActive(false);
         setVoiceStatus("ready");
-        setExpression("smile");
         return;
       }
     }
@@ -643,7 +562,6 @@ export function ChatbotWidget({
         setMicActive(false);
         recognitionRef.current = null;
         setVoiceStatus("ready");
-        setExpression("smile");
         if (transcript) {
           sendFreeText(transcript);
         }
@@ -654,7 +572,6 @@ export function ChatbotWidget({
         recognitionRef.current = null;
         setMicError(mapSpeechError(event?.error));
         setVoiceStatus("ready");
-        setExpression("smile");
       };
 
       recognition.onend = () => {
@@ -666,14 +583,12 @@ export function ChatbotWidget({
       recognitionRef.current = recognition;
       setMicActive(true);
       setVoiceStatus("listening");
-      setExpression("smile");
       recognition.start();
     } catch {
       setMicActive(false);
       recognitionRef.current = null;
       setMicError("Unable to start microphone. You can continue typing below.");
       setVoiceStatus("ready");
-      setExpression("smile");
     }
   }
 
@@ -786,9 +701,6 @@ export function ChatbotWidget({
   }
 
   const listboxId = "claaps-related-questions-listbox";
-  const frameKeys: ExpressionKey[] = hasBlinkFrame
-    ? ["idle", "smile", "speak1", "speak2", "speak3", "blink"]
-    : ["idle", "smile", "speak1", "speak2", "speak3"];
 
   return (
     <div className="pointer-events-none fixed bottom-4 right-4 z-50 flex flex-col items-end gap-3 sm:bottom-5 sm:right-5">
@@ -870,37 +782,20 @@ export function ChatbotWidget({
             {/* 2. CLEAN VIDEO / EXPRESSION STAGE (No call toolbar covering face) */}
             {stageExpanded ? (
               <div className="shrink-0 px-4">
-                <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-slate-100">
+                <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#1E1B24]">
                   {!portraitFailed ? (
-                    frameKeys.map((key) => {
-                      const src =
-                        key === "idle" ? portraitSrc : EXPRESSION_FRAMES[key];
-                      const active = key === expression;
-                      return (
-                        /* eslint-disable-next-line @next/next/no-img-element */
-                        <img
-                          key={key}
-                          src={src}
-                          alt={
-                            active
-                              ? `${agentName}, CLAAPS AI Assistant`
-                              : ""
-                          }
-                          aria-hidden={!active}
-                          onError={
-                            key === "idle"
-                              ? () => setPortraitFailed(true)
-                              : undefined
-                          }
-                          className={`absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-100 ${
-                            active ? "opacity-100" : "opacity-0"
-                          }`}
-                        />
-                      );
-                    })
+                    <SandeshAvatarStage
+                      isSpeaking={voiceStatus === "speaking"}
+                      isListening={micActive}
+                      hasBlinkFrame={hasBlinkFrame}
+                      portraitSrc={portraitSrc}
+                      queuedPhonemeRef={queuedPhonemeRef}
+                      prefersReducedMotion={Boolean(prefersReducedMotion)}
+                      alt={`${agentName}, CLAAPS AI Assistant`}
+                    />
                   ) : (
-                    <div className="absolute inset-0 flex items-center justify-center bg-slate-200">
-                      <User className="h-10 w-10 text-slate-500" />
+                    <div className="absolute inset-0 flex items-center justify-center bg-slate-800">
+                      <User className="h-10 w-10 text-slate-400" />
                     </div>
                   )}
 
@@ -996,7 +891,7 @@ export function ChatbotWidget({
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
-                      src={EXPRESSION_FRAMES[expression]}
+                      src={EXPRESSION_FRAMES.smile}
                       alt=""
                       className="h-full w-full object-cover object-top"
                     />
