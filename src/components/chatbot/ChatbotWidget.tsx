@@ -1014,16 +1014,10 @@ export function ChatbotWidget({
               </div>
             </header>
 
-            {/* 2. COMPACT VIDEO / EXPRESSION STAGE (Leaves room to read chat) */}
+            {/* 2. FULL-BLEED VIDEO / EXPRESSION STAGE (Fills entire rectangular width) */}
             {stageExpanded ? (
-              <div
-                className="shrink-0 px-3.5 pb-2 pt-2"
-                style={{
-                  background:
-                    "linear-gradient(100deg, rgba(230,46,45,0.85) 0%, rgba(158,30,74,0.84) 26%, rgba(27,20,100,0.92) 62%, rgba(13,10,59,0.96) 100%)",
-                }}
-              >
-                <div className="relative mx-auto aspect-[16/9] w-[78%] max-w-[262px] overflow-hidden rounded-xl bg-[#1E1B24] shadow-md ring-1 ring-white/25">
+              <div className="relative h-[190px] w-full shrink-0 overflow-hidden border-b border-[#1B1464]/15 bg-[#1E1B24]">
+                <div className="relative h-full w-full overflow-hidden">
                   {!portraitFailed ? (
                     <SandeshAvatarStage
                       isSpeaking={voiceStatus === "speaking"}
@@ -1082,7 +1076,7 @@ export function ChatbotWidget({
                     type="button"
                     onClick={handleToggleMic}
                     aria-pressed={micActive}
-                    className={`absolute bottom-2 left-1/2 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-white shadow-lg ring-1 ring-white/25 transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                    className={`absolute bottom-2.5 left-1/2 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold text-white shadow-lg ring-1 ring-white/25 transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
                       micActive
                         ? "bg-[#E62E2D] hover:bg-[#E62E2D] active:bg-[#E62E2D]"
                         : "bg-[#1B1464] hover:bg-[#1B1464] active:bg-[#1B1464]"
