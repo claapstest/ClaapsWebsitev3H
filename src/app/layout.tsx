@@ -40,11 +40,10 @@ export default function RootLayout({
   const hasAgentPortrait = fs.existsSync(
     path.join(publicDir, "images", "agent-portrait.jpg")
   );
-  const agentName = process.env.NEXT_PUBLIC_AGENT_NAME || "Sandesh";
-  const liveAvatarEnabled = Boolean(
-    (process.env.LIVEAVATAR_API_KEY || process.env.HEYGEN_API_KEY) &&
-      (process.env.LIVEAVATAR_AVATAR_ID || process.env.HEYGEN_AVATAR_ID)
+  const hasBlinkFrame = fs.existsSync(
+    path.join(publicDir, "images", "agent-blink.jpg")
   );
+  const agentName = process.env.NEXT_PUBLIC_AGENT_NAME || "Sandesh";
 
   return (
     <html lang="en" className={inter.variable}>
@@ -57,7 +56,7 @@ export default function RootLayout({
           hasAgentVideo={hasAgentVideo}
           hasSpeakingVideo={hasSpeakingVideo}
           hasAgentPortrait={hasAgentPortrait}
-          liveAvatarEnabled={liveAvatarEnabled}
+          hasBlinkFrame={hasBlinkFrame}
         />
       </body>
     </html>
