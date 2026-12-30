@@ -1,6 +1,3 @@
-"use client";
-
-import { useState, type CSSProperties } from "react";
 import {
   Bot,
   Cloud,
@@ -13,8 +10,6 @@ import {
   Zap,
 } from "lucide-react";
 
-type NodeId = "agent" | "workflow" | "api" | "execute";
-
 interface ConnectorSpec {
   id: string;
   d: string;
@@ -24,195 +19,135 @@ interface ConnectorSpec {
   dashed?: boolean;
 }
 
-interface PipelineNodeSpec {
-  id: NodeId;
-  step: string;
-  label: string;
-  icon: typeof Bot;
-  left: string;
-  top: string;
-  accent: "primary" | "accent";
-  delay: string;
-}
-
-const DESKTOP_CONNECTORS: ConnectorSpec[] = [
+// Wide 1200x320 layout spanning both sides behind the centered hero text
+const CONNECTORS: ConnectorSpec[] = [
+  // Left cluster -> Center-Left
+  {
+    id: "trigger-to-agent",
+    d: "M 90 230 C 130 230, 140 160, 185 160",
+    color: "#E62E2D",
+    duration: "3.0s",
+    delay: "0s",
+    dashed: true,
+  },
   {
     id: "agent-to-workflow",
-    d: "M 68 124 L 200 124",
-    color: "#2D248A",
-    duration: "2.4s",
-    delay: "0s",
+    d: "M 185 160 C 260 160, 290 105, 365 105",
+    color: "#818CF8",
+    duration: "3.2s",
+    delay: "0.4s",
+  },
+  // Long sweeping bridge across top behind text -> Right cluster
+  {
+    id: "workflow-to-orchestrator",
+    d: "M 365 105 C 460 55, 530 48, 600 48",
+    color: "#E62E2D",
+    duration: "3.6s",
+    delay: "0.7s",
+    dashed: true,
   },
   {
-    id: "workflow-to-api",
-    d: "M 200 124 L 335 124",
-    color: "#E62E2D",
-    duration: "2.4s",
-    delay: "0.45s",
+    id: "orchestrator-to-api",
+    d: "M 600 48 C 670 48, 740 55, 835 105",
+    color: "#818CF8",
+    duration: "3.6s",
+    delay: "1.9s",
+    dashed: true,
   },
+  // Lower sweeping bridge across bottom behind text
+  {
+    id: "workflow-to-api-low",
+    d: "M 365 105 C 460 265, 740 265, 835 105",
+    color: "#818CF8",
+    duration: "4.6s",
+    delay: "1.1s",
+    dashed: true,
+  },
+  // Right cluster -> Execute & Branching Endpoints
   {
     id: "api-to-execute",
-    d: "M 335 124 L 465 124",
-    color: "#2D248A",
-    duration: "2.4s",
-    delay: "0.9s",
-  },
-  {
-    id: "trigger-to-workflow",
-    d: "M 134 202 C 165 202, 200 175, 200 124",
+    d: "M 835 105 C 905 105, 935 160, 1005 160",
     color: "#E62E2D",
     duration: "2.8s",
-    delay: "0.25s",
-    dashed: true,
-  },
-  {
-    id: "workflow-to-cloud",
-    d: "M 200 124 C 200 56, 250 38, 335 38",
-    color: "#E62E2D",
-    duration: "3.4s",
-    delay: "0.3s",
-    dashed: true,
-  },
-  {
-    id: "cloud-to-execute",
-    d: "M 335 38 C 415 38, 465 56, 465 124",
-    color: "#2D248A",
-    duration: "3.4s",
-    delay: "1.6s",
-    dashed: true,
-  },
-  {
-    id: "api-to-cloud",
-    d: "M 335 124 L 335 38",
-    color: "#2D248A",
-    duration: "2.8s",
-    delay: "1.0s",
-    dashed: true,
+    delay: "1.4s",
   },
   {
     id: "execute-to-crm",
-    d: "M 465 124 C 510 124, 520 52, 578 52",
+    d: "M 1005 160 C 1065 160, 1075 80, 1130 80",
     color: "#E62E2D",
-    duration: "2.6s",
-    delay: "1.35s",
+    duration: "2.8s",
+    delay: "1.8s",
   },
   {
     id: "execute-to-docs",
-    d: "M 465 124 L 578 124",
-    color: "#2D248A",
-    duration: "2.6s",
-    delay: "1.6s",
+    d: "M 1005 160 L 1130 160",
+    color: "#818CF8",
+    duration: "2.8s",
+    delay: "2.1s",
   },
   {
     id: "execute-to-ops",
-    d: "M 465 124 C 510 124, 520 196, 578 196",
+    d: "M 1005 160 C 1065 160, 1075 240, 1130 240",
     color: "#E62E2D",
-    duration: "2.6s",
-    delay: "1.85s",
+    duration: "2.8s",
+    delay: "2.4s",
   },
 ];
 
-const PIPELINE_NODES: PipelineNodeSpec[] = [
-  {
-    id: "agent",
-    step: "01",
-    label: "AI Agent",
-    icon: Bot,
-    left: "10.6%",
-    top: "51.7%",
-    accent: "primary",
-    delay: "0s",
-  },
-  {
-    id: "workflow",
-    step: "02",
-    label: "n8n Flow",
-    icon: Workflow,
-    left: "31.25%",
-    top: "51.7%",
-    accent: "accent",
-    delay: "0.45s",
-  },
-  {
-    id: "api",
-    step: "03",
-    label: "API & RAG",
-    icon: Cpu,
-    left: "52.3%",
-    top: "51.7%",
-    accent: "primary",
-    delay: "0.9s",
-  },
-  {
-    id: "execute",
-    step: "04",
-    label: "Execute",
-    icon: Play,
-    left: "72.7%",
-    top: "51.7%",
-    accent: "accent",
-    delay: "1.35s",
-  },
+const NODES = [
+  { label: "Trigger", icon: Zap, left: "7.5%", top: "71.9%", accent: true },
+  { label: "AI Agent", icon: Bot, left: "15.4%", top: "50%", accent: false },
+  { label: "n8n Flow", icon: Workflow, left: "30.4%", top: "32.8%", accent: true },
+  { label: "Orchestrator", icon: Cloud, left: "50%", top: "15%", accent: false },
+  { label: "API & RAG", icon: Cpu, left: "69.6%", top: "32.8%", accent: false },
+  { label: "Execute", icon: Play, left: "83.75%", top: "50%", accent: true },
+  { label: "CRM", icon: MessageSquare, left: "94.2%", top: "25%", accent: false },
+  { label: "Docs", icon: Database, left: "94.2%", top: "50%", accent: false },
+  { label: "Ops", icon: Send, left: "94.2%", top: "75%", accent: false },
 ];
 
-const ENDPOINT_NODES = [
-  { label: "CRM", icon: MessageSquare, top: "21.7%" },
-  { label: "Docs", icon: Database, top: "51.7%" },
-  { label: "Ops", icon: Send, top: "81.7%" },
-];
-
+/**
+ * Ambient, non-interactive n8n automation node-and-arrow backdrop blended
+ * directly into the dark navy AI Solutions hero background.
+ */
 export function N8nAutomationStrip() {
-  const [activeNodeId, setActiveNodeId] = useState<NodeId>("agent");
-  const activeNode =
-    PIPELINE_NODES.find((node) => node.id === activeNodeId) ?? PIPELINE_NODES[0];
-
   return (
-    <div className="select-none rounded-2xl border border-[#0D0A3B]/15 bg-[#EEF2F6] p-3 shadow-sm sm:p-4">
-      {/* Header bar */}
-      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-line-strong/60 pb-2">
-        <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#0D0A3B]">
-          <span className="h-2 w-2 rounded-full bg-[#E62E2D]" />
-          <span>Automation</span>
-        </div>
-        <span className="rounded-full border border-[#0D0A3B]/15 bg-white px-2 py-0.5 text-[10px] font-semibold text-[#0D0A3B]">
-          Step {activeNode.step} &middot; {activeNode.label}
-        </span>
-      </div>
-
-      {/* Desktop / Tablet Interactive Node-and-Arrow Canvas */}
-      <div className="relative hidden h-[240px] w-full overflow-hidden rounded-xl border border-line/80 bg-[#F8FAFC] bg-grid-subtle bg-grid-24 sm:block">
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-[1] hidden overflow-hidden select-none md:block"
+    >
+      <div className="relative mx-auto h-full w-full max-w-[1440px] opacity-60">
         <svg
-          viewBox="0 0 640 240"
+          viewBox="0 0 1200 320"
           preserveAspectRatio="none"
-          className="pointer-events-none absolute inset-0 h-full w-full"
-          aria-hidden="true"
+          className="absolute inset-0 h-full w-full"
         >
           <defs>
             <marker
-              id="n8n-base-arrow"
+              id="n8n-bg-arrow"
               viewBox="0 0 10 10"
               refX="6"
               refY="5"
-              markerWidth="5"
-              markerHeight="5"
+              markerWidth="4.5"
+              markerHeight="4.5"
               orient="auto"
             >
               <path
                 d="M 1 1.5 L 8 5 L 1 8.5 L 3 5 Z"
-                fill="rgba(27, 20, 100, 0.28)"
+                fill="rgba(255, 255, 255, 0.25)"
               />
             </marker>
           </defs>
 
-          {DESKTOP_CONNECTORS.map((conn) => (
+          {CONNECTORS.map((conn) => (
             <g key={conn.id}>
               <path
                 d={conn.d}
                 fill="none"
-                stroke="rgba(27, 20, 100, 0.18)"
-                strokeWidth="1.5"
-                strokeDasharray={conn.dashed ? "4 5" : undefined}
-                markerMid="url(#n8n-base-arrow)"
+                stroke="rgba(255, 255, 255, 0.14)"
+                strokeWidth="1.25"
+                strokeDasharray={conn.dashed ? "4 6" : undefined}
+                markerMid="url(#n8n-bg-arrow)"
                 vectorEffect="nonScalingStroke"
               />
               <g className="n8n-arrow-pulse motion-reduce:hidden">
@@ -229,7 +164,7 @@ export function N8nAutomationStrip() {
                   />
                   <animate
                     attributeName="opacity"
-                    values="0;1;1;0"
+                    values="0;0.95;0.95;0"
                     keyTimes="0;0.12;0.88;1"
                     dur={conn.duration}
                     begin={conn.delay}
@@ -241,86 +176,26 @@ export function N8nAutomationStrip() {
           ))}
         </svg>
 
-        {/* Top Orchestrator Node */}
-        <div
-          className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
-          style={{ left: "52.3%", top: "15.8%" }}
-        >
-          <div className="flex items-center gap-1.5 rounded-full border border-line-strong/80 bg-white px-2.5 py-1 shadow-sm">
-            <Cloud className="h-3 w-3 text-[#0D0A3B]" />
-            <span className="whitespace-nowrap text-[10px] font-semibold text-[#0D0A3B]">
-              Orchestrator
-            </span>
-          </div>
-        </div>
-
-        {/* Bottom Trigger Pill */}
-        <div
-          className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
-          style={{ left: "20.9%", top: "84.2%" }}
-        >
-          <div className="flex items-center gap-1 rounded-full border border-line-strong/80 bg-white px-2.5 py-1 shadow-sm">
-            <Zap className="h-3 w-3 text-[#E62E2D]" />
-            <span className="whitespace-nowrap text-[10px] font-semibold text-ink-secondary">
-              Trigger
-            </span>
-          </div>
-        </div>
-
-        {/* Clickable 4 Pipeline Nodes */}
-        {PIPELINE_NODES.map((node) => {
+        {NODES.map((node) => {
           const Icon = node.icon;
-          const isAccent = node.accent === "accent";
-          const isActive = node.id === activeNodeId;
           return (
             <div
-              key={node.id}
+              key={node.label}
               className="absolute -translate-x-1/2 -translate-y-1/2"
               style={{ left: node.left, top: node.top }}
             >
-              <button
-                type="button"
-                onClick={() => setActiveNodeId(node.id)}
-                aria-pressed={isActive}
-                className={`n8n-node-ring flex flex-col items-center rounded-xl border px-2.5 py-2 shadow-sm transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0D0A3B] ${
-                  isActive
-                    ? "scale-105 border-[#0D0A3B] bg-[#0D0A3B] text-white shadow-md ring-2 ring-[#E62E2D]/40"
-                    : "border-line-strong/80 bg-white text-[#0D0A3B] hover:-translate-y-0.5 hover:border-[#0D0A3B]/50"
-                }`}
-                style={{ "--node-delay": node.delay } as CSSProperties}
-              >
-                <div
-                  className={`flex h-7 w-7 items-center justify-center rounded-lg ${
-                    isActive
-                      ? "bg-[#E62E2D] text-white"
-                      : isAccent
-                        ? "bg-[#E62E2D]/10 text-[#E62E2D]"
-                        : "bg-[#0D0A3B]/10 text-[#0D0A3B]"
+              <div className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#0D0A3B]/65 px-2.5 py-1.5 shadow-sm backdrop-blur-sm">
+                <span
+                  className={`flex h-6 w-6 items-center justify-center rounded-lg ${
+                    node.accent
+                      ? "bg-[#E62E2D]/25 text-[#FF6B6A]"
+                      : "bg-indigo-400/20 text-indigo-200"
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                </div>
-                <span className="mt-1 whitespace-nowrap text-[11px] font-bold">
-                  {node.label}
+                  <Icon className="h-3.5 w-3.5" />
                 </span>
-              </button>
-            </div>
-          );
-        })}
-
-        {/* Right Branching Endpoint Pills */}
-        {ENDPOINT_NODES.map((ep) => {
-          const Icon = ep.icon;
-          return (
-            <div
-              key={ep.label}
-              className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
-              style={{ left: "90.3%", top: ep.top }}
-            >
-              <div className="flex items-center gap-1 rounded-full border border-line-strong/80 bg-white px-2.5 py-1 shadow-sm">
-                <Icon className="h-3 w-3 text-[#0D0A3B]" />
-                <span className="whitespace-nowrap text-[10px] font-semibold text-ink-secondary">
-                  {ep.label}
+                <span className="whitespace-nowrap text-[11px] font-semibold text-white/80">
+                  {node.label}
                 </span>
               </div>
             </div>
@@ -328,34 +203,14 @@ export function N8nAutomationStrip() {
         })}
       </div>
 
-      {/* Compact Mobile Interactive Node Strip */}
-      <div className="grid grid-cols-2 gap-2 sm:hidden">
-        {PIPELINE_NODES.map((node) => {
-          const Icon = node.icon;
-          const isActive = node.id === activeNodeId;
-          return (
-            <button
-              key={node.id}
-              type="button"
-              onClick={() => setActiveNodeId(node.id)}
-              aria-pressed={isActive}
-              className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-semibold transition-colors ${
-                isActive
-                  ? "border-[#0D0A3B] bg-[#0D0A3B] text-white"
-                  : "border-line-strong/80 bg-white text-[#0D0A3B]"
-              }`}
-            >
-              <Icon
-                className={`h-3.5 w-3.5 shrink-0 ${
-                  isActive ? "text-[#FF6B6A]" : "text-[#E62E2D]"
-                }`}
-                aria-hidden="true"
-              />
-              <span className="truncate">{node.label}</span>
-            </button>
-          );
-        })}
-      </div>
+      {/* Soft center vignette so centered hero text stays razor-sharp */}
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(ellipse 46% 72% at 50% 54%, rgba(13, 10, 59, 0.78) 0%, rgba(13, 10, 59, 0.35) 62%, transparent 100%)",
+        }}
+      />
     </div>
   );
 }
