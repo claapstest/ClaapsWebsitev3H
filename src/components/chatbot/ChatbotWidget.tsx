@@ -24,7 +24,6 @@ import {
 } from "react";
 import {
   filterRelatedFaqs,
-  getRelatedFaqsByIds,
   getSuggestedFaqs,
   matchChatbotReply,
 } from "@/content/chatbotFaq";
@@ -316,6 +315,7 @@ export function ChatbotWidget({
   const speakStartDelayRef = useRef<number | null>(null);
   const audioEnabledRef = useRef(audioEnabled);
   const endRef = useRef<HTMLDivElement>(null);
+  const latestBotRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const toggleButtonRef = useRef<HTMLButtonElement>(null);
   const prefersReducedMotion = useReducedMotion();
@@ -343,11 +343,14 @@ export function ChatbotWidget({
   const showEmptySuggestions = input.trim().length === 0 && inputFocused;
 
   useEffect(() => {
-    if (open) {
-      endRef.current?.scrollIntoView({
-        behavior: prefersReducedMotion ? "auto" : "smooth",
-        block: "nearest",
-      });
+    if (!open) return;
+    const lastMsg = messages[messages.length - 1];
+    const behavior = prefersReducedMotion ? "auto" : "smooth";
+    if (lastMsg?.role === "bot" && messages.length > 1 && latestBotRef.current) {
+      // Align to the TOP of the new bot reply so it stays visible while talking
+      latestBotRef.current.scrollIntoView({ behavior, block: "start" });
+    } else {
+      endRef.current?.scrollIntoView({ behavior, block: "nearest" });
     }
   }, [messages, isTyping, micActive, open, prefersReducedMotion]);
 
@@ -811,15 +814,15 @@ export function ChatbotWidget({
               duration: prefersReducedMotion ? 0 : 0.22,
               ease: [0.16, 1, 0.3, 1],
             }}
-            className="pointer-events-auto flex h-[600px] max-h-[calc(100dvh-5.5rem)] w-[calc(100vw-2rem)] max-w-[390px] flex-col overflow-hidden rounded-2xl bg-gradient-to-br from-[#0D0A3B] via-[#1B1464] to-[#E62E2D]/85 p-[1.5px] shadow-[0_24px_60px_-14px_rgba(13,10,59,0.45)]"
+            className="pointer-events-auto flex h-[600px] max-h-[calc(100dvh-5.5rem)] w-[calc(100vw-2rem)] max-w-[390px] flex-col overflow-hidden rounded-2xl bg-gradient-to-br from-[#1B1464] via-[#4C1D95]/80 to-[#E62E2D] p-[1.5px] shadow-[0_24px_60px_-14px_rgba(13,10,59,0.48)]"
           >
-            <div className="flex h-full w-full flex-col overflow-hidden rounded-[14.5px] bg-gradient-to-b from-[#F1F4FB] via-white to-[#F8FAFC]">
-            {/* 1. CLAAPS GRADIENT HEADER */}
+            <div className="flex h-full w-full flex-col overflow-hidden rounded-[14.5px] bg-gradient-to-br from-[#EEF2FF] via-white to-[#FEF2F2]">
+            {/* 1. RED-BLUE CLAAPS GRADIENT HEADER */}
             <header
-              className="relative flex shrink-0 items-center justify-between gap-2 overflow-hidden px-4 py-3 text-white"
+              className="relative flex shrink-0 items-center justify-between gap-2 overflow-hidden px-4 py-2.5 text-white"
               style={{
                 background:
-                  "radial-gradient(ellipse 90% 110% at 95% 0%, rgba(230, 46, 45, 0.34), transparent 55%), linear-gradient(125deg, #0D0A3B 0%, #1B1464 58%, #2D248A 100%)",
+                  "linear-gradient(115deg, #0D0A3B 0%, #1B1464 52%, #E62E2D 100%)",
               }}
             >
               <div className="min-w-0">
@@ -878,10 +881,16 @@ export function ChatbotWidget({
               </div>
             </header>
 
-            {/* 2. CLEAN VIDEO / EXPRESSION STAGE (Gradient transition into chat) */}
+            {/* 2. COMPACT VIDEO / EXPRESSION STAGE (Leaves room to read chat) */}
             {stageExpanded ? (
-              <div className="shrink-0 bg-gradient-to-b from-[#161052] via-[#1B1464]/15 to-transparent px-4 pb-1 pt-3">
-                <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#1E1B24] shadow-md ring-1 ring-[#1B1464]/20">
+              <div
+                className="shrink-0 px-4 pb-2.5 pt-2.5"
+                style={{
+                  background:
+                    "linear-gradient(115deg, rgba(13,10,59,0.92) 0%, rgba(27,20,100,0.85) 55%, rgba(230,46,45,0.72) 100%)",
+                }}
+              >
+                <div className="relative mx-auto aspect-[16/9] w-[82%] max-w-[290px] overflow-hidden rounded-xl bg-[#1E1B24] shadow-md ring-1 ring-white/25">
                   {!portraitFailed ? (
                     <SandeshAvatarStage
                       isSpeaking={voiceStatus === "speaking"}
@@ -1034,19 +1043,19 @@ export function ChatbotWidget({
               </div>
             ) : null}
 
-            {/* 3. CLEAN WHITE CHAT THREAD */}
+            {/* 3. CHAT THREAD (Red-blue soft gradient tint) */}
             <div
-              className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3.5"
+              className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3"
               aria-live="polite"
             >
-              {messages.map((msg) => {
-                const followUps = msg.relatedIds
-                  ? getRelatedFaqsByIds(msg.relatedIds)
-                  : [];
+              {messages.map((msg, idx) => {
+                const isLatestBot =
+                  msg.role === "bot" && idx === messages.length - 1;
 
                 return (
                   <motion.div
                     key={msg.id}
+                    ref={isLatestBot ? latestBotRef : undefined}
                     initial={
                       prefersReducedMotion ? false : { opacity: 0, y: 6 }
                     }
@@ -1055,15 +1064,15 @@ export function ChatbotWidget({
                       duration: prefersReducedMotion ? 0 : 0.18,
                       ease: [0.16, 1, 0.3, 1],
                     }}
-                    className="space-y-2"
+                    className="scroll-mt-3 space-y-2"
                   >
                     {msg.role === "user" ? (
                       <div className="flex justify-end">
-                        <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-gradient-to-br from-[#0D0A3B] via-[#1B1464] to-[#2D248A] px-3.5 py-2 text-sm leading-relaxed text-white shadow-sm">
+                        <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-gradient-to-r from-[#1B1464] to-[#E62E2D] px-3.5 py-2 text-sm leading-relaxed text-white shadow-sm">
                           <p>{msg.text}</p>
                           {msg.redacted ? (
                             <p className="mt-1 inline-flex items-center gap-1 text-[10px] font-medium text-white/85">
-                              <ShieldAlert className="h-3 w-3 shrink-0 text-[#FF6B6A]" />
+                              <ShieldAlert className="h-3 w-3 shrink-0 text-white" />
                               Sensitive details masked locally
                             </p>
                           ) : null}
@@ -1077,7 +1086,7 @@ export function ChatbotWidget({
                           <Link
                             href="/contact"
                             onClick={() => setOpen(false)}
-                            className="flex w-full items-center justify-center rounded-lg bg-gradient-to-r from-[#E62E2D] to-[#c4201f] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:from-[#c4201f] hover:to-[#a81817]"
+                            className="flex w-full items-center justify-center rounded-lg bg-gradient-to-r from-[#E62E2D] via-[#B91C1C] to-[#1B1464] px-4 py-2 text-sm font-semibold text-white shadow-sm transition-opacity hover:opacity-95"
                           >
                             Book a demo
                           </Link>
@@ -1088,7 +1097,7 @@ export function ChatbotWidget({
                               <Link
                                 href="/contact"
                                 onClick={() => setOpen(false)}
-                                className="inline-flex items-center rounded-lg bg-gradient-to-r from-[#E62E2D] to-[#c4201f] px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-all hover:from-[#c4201f] hover:to-[#a81817]"
+                                className="inline-flex items-center rounded-lg bg-gradient-to-r from-[#E62E2D] to-[#1B1464] px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-opacity hover:opacity-95"
                               >
                                 Book a demo
                               </Link>
@@ -1109,21 +1118,6 @@ export function ChatbotWidget({
                         ) : null}
                       </div>
                     )}
-
-                    {msg.role === "bot" && followUps.length > 0 ? (
-                      <div className="flex flex-wrap gap-1.5">
-                        {followUps.map((rel) => (
-                          <button
-                            key={`${msg.id}-${rel.id}`}
-                            type="button"
-                            onClick={() => askFaq(rel)}
-                            className="rounded-full border border-[#1B1464]/15 bg-white px-2.5 py-1 text-left text-[11px] font-medium text-[#1B1464] transition-colors hover:border-[#E62E2D]/60 hover:bg-[#FEF2F2] hover:text-[#E62E2D]"
-                          >
-                            {rel.question}
-                          </button>
-                        ))}
-                      </div>
-                    ) : null}
                   </motion.div>
                 );
               })}
