@@ -1,13 +1,14 @@
 import {
-  Bot,
+  BookOpen,
   Brain,
-  Cpu,
+  Code2,
   Database,
-  MessageSquare,
-  Play,
-  Send,
-  Sparkles,
-  Zap,
+  GitFork,
+  Globe,
+  Share2,
+  TrendingUp,
+  User,
+  Workflow,
 } from "lucide-react";
 
 interface ConnectorSpec {
@@ -19,95 +20,110 @@ interface ConnectorSpec {
   dashed?: boolean;
 }
 
-// Wide 1200x320 layout spanning both sides behind the centered hero text
+// 1200x400 architecture layout framing the centered hero text:
+// Top row (y=46): User Request -> Validation & Routing -> CLAAPS AI Agent -> Business Output
+// Middle row (y=286): Knowledge | Prompt Logic | API Calls
+// Bottom row (y=354): Webhooks | Automation | APIs | Database
 const CONNECTORS: ConnectorSpec[] = [
-  // Left cluster -> Center-Left
+  // Top horizontal flow
   {
-    id: "trigger-to-agent",
-    d: "M 90 230 C 130 230, 140 160, 185 160",
-    color: "#E62E2D",
-    duration: "3.0s",
+    id: "req-to-val",
+    d: "M 135 46 L 335 46",
+    color: "#818CF8",
+    duration: "2.4s",
     delay: "0s",
-    dashed: true,
   },
   {
-    id: "agent-to-workflow",
-    d: "M 185 160 C 260 160, 290 105, 365 105",
-    color: "#818CF8",
-    duration: "3.2s",
+    id: "val-to-agent",
+    d: "M 335 46 L 600 46",
+    color: "#E62E2D",
+    duration: "2.6s",
     delay: "0.4s",
   },
-  // Long sweeping bridge across top behind text -> Right cluster
   {
-    id: "workflow-to-orchestrator",
-    d: "M 365 105 C 460 55, 530 48, 600 48",
+    id: "agent-to-output",
+    d: "M 600 46 L 1045 46",
+    color: "#818CF8",
+    duration: "3.0s",
+    delay: "0.9s",
+  },
+  // CLAAPS AI Agent (600, 46) down around center text -> Middle row (y=286)
+  {
+    id: "agent-to-knowledge",
+    d: "M 600 46 C 420 75, 220 130, 240 286",
+    color: "#818CF8",
+    duration: "3.8s",
+    delay: "0.5s",
+    dashed: true,
+  },
+  {
+    id: "agent-to-prompt",
+    d: "M 600 46 C 490 120, 490 215, 600 286",
     color: "#E62E2D",
     duration: "3.6s",
-    delay: "0.7s",
+    delay: "1.0s",
     dashed: true,
   },
   {
-    id: "orchestrator-to-api",
-    d: "M 600 48 C 670 48, 740 55, 835 105",
+    id: "agent-to-apicalls",
+    d: "M 600 46 C 780 75, 980 130, 960 286",
     color: "#818CF8",
-    duration: "3.6s",
-    delay: "1.9s",
-    dashed: true,
-  },
-  // Lower sweeping bridge across bottom behind text
-  {
-    id: "workflow-to-api-low",
-    d: "M 365 105 C 460 265, 740 265, 835 105",
-    color: "#818CF8",
-    duration: "4.6s",
-    delay: "1.1s",
-    dashed: true,
-  },
-  // Right cluster -> Execute & Branching Endpoints
-  {
-    id: "api-to-execute",
-    d: "M 835 105 C 905 105, 935 160, 1005 160",
-    color: "#E62E2D",
-    duration: "2.8s",
+    duration: "3.8s",
     delay: "1.4s",
+    dashed: true,
   },
+  // Middle row -> Bottom integration bar (y=354)
   {
-    id: "execute-to-crm",
-    d: "M 1005 160 C 1065 160, 1075 80, 1130 80",
-    color: "#E62E2D",
-    duration: "2.8s",
-    delay: "1.8s",
-  },
-  {
-    id: "execute-to-docs",
-    d: "M 1005 160 L 1130 160",
+    id: "knowledge-to-webhooks",
+    d: "M 240 286 C 240 322, 240 328, 240 354",
     color: "#818CF8",
-    duration: "2.8s",
-    delay: "2.1s",
+    duration: "2.2s",
+    delay: "1.2s",
   },
   {
-    id: "execute-to-ops",
-    d: "M 1005 160 C 1065 160, 1075 240, 1130 240",
+    id: "prompt-to-automation",
+    d: "M 600 286 C 540 320, 480 328, 480 354",
     color: "#E62E2D",
-    duration: "2.8s",
-    delay: "2.4s",
+    duration: "2.4s",
+    delay: "1.6s",
+  },
+  {
+    id: "prompt-to-apis",
+    d: "M 600 286 C 660 320, 720 328, 720 354",
+    color: "#818CF8",
+    duration: "2.4s",
+    delay: "1.9s",
+  },
+  {
+    id: "apicalls-to-db",
+    d: "M 960 286 C 960 322, 960 328, 960 354",
+    color: "#E62E2D",
+    duration: "2.2s",
+    delay: "2.1s",
   },
 ];
 
-const NODES = [
-  { label: "Event Trigger", icon: Zap, left: "7.5%", top: "71.9%", accent: true },
-  { label: "Intent", icon: Sparkles, left: "15.4%", top: "50%", accent: false },
-  { label: "AI Agent", icon: Bot, left: "30.4%", top: "32.8%", accent: true },
-  { label: "Reasoning", icon: Brain, left: "50%", top: "15%", accent: false },
-  { label: "Memory & RAG", icon: Database, left: "69.6%", top: "32.8%", accent: false },
-  { label: "Tool Action", icon: Play, left: "83.75%", top: "50%", accent: true },
-  { label: "CRM", icon: MessageSquare, left: "94.2%", top: "25%", accent: false },
-  { label: "API", icon: Cpu, left: "94.2%", top: "50%", accent: false },
-  { label: "Alerts", icon: Send, left: "94.2%", top: "75%", accent: false },
+const TOP_NODES = [
+  { label: "User Request", icon: User, left: "11.25%", accent: false },
+  { label: "Validation & Routing", icon: GitFork, left: "27.9%", accent: true },
+  { label: "Business Output", icon: TrendingUp, left: "87.1%", accent: false },
+];
+
+const MIDDLE_NODES = [
+  { label: "Knowledge", icon: BookOpen, left: "20%", accent: false },
+  { label: "Prompt Logic", icon: Brain, left: "50%", accent: true },
+  { label: "API Calls", icon: Code2, left: "80%", accent: false },
+];
+
+const BOTTOM_NODES = [
+  { label: "Webhooks", icon: Share2, left: "20%", accent: true },
+  { label: "Automation", icon: Workflow, left: "40%", accent: false },
+  { label: "APIs", icon: Globe, left: "60%", accent: false },
+  { label: "Database", icon: Database, left: "80%", accent: true },
 ];
 
 /**
- * Ambient, non-interactive AI Agent workflow node-and-arrow backdrop blended
+ * Ambient, non-interactive CLAAPS AI Agent Workflow Architecture blended
  * directly into the dark navy AI Solutions hero background.
  */
 export function N8nAutomationStrip() {
@@ -116,15 +132,15 @@ export function N8nAutomationStrip() {
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 z-[1] hidden overflow-hidden select-none md:block"
     >
-      <div className="relative mx-auto h-full w-full max-w-[1440px] opacity-60">
+      <div className="relative mx-auto h-full w-full max-w-[1440px] opacity-65">
         <svg
-          viewBox="0 0 1200 320"
+          viewBox="0 0 1200 400"
           preserveAspectRatio="none"
           className="absolute inset-0 h-full w-full"
         >
           <defs>
             <marker
-              id="n8n-bg-arrow"
+              id="claaps-bg-arrow"
               viewBox="0 0 10 10"
               refX="6"
               refY="5"
@@ -134,10 +150,24 @@ export function N8nAutomationStrip() {
             >
               <path
                 d="M 1 1.5 L 8 5 L 1 8.5 L 3 5 Z"
-                fill="rgba(255, 255, 255, 0.25)"
+                fill="rgba(255, 255, 255, 0.28)"
               />
             </marker>
           </defs>
+
+          {/* Subtle dashed container around bottom integration row */}
+          <rect
+            x="160"
+            y="324"
+            width="880"
+            height="60"
+            rx="14"
+            fill="rgba(255, 255, 255, 0.02)"
+            stroke="rgba(255, 255, 255, 0.14)"
+            strokeWidth="1.2"
+            strokeDasharray="5 5"
+            vectorEffect="nonScalingStroke"
+          />
 
           {CONNECTORS.map((conn) => (
             <g key={conn.id}>
@@ -147,7 +177,7 @@ export function N8nAutomationStrip() {
                 stroke="rgba(255, 255, 255, 0.14)"
                 strokeWidth="1.25"
                 strokeDasharray={conn.dashed ? "4 6" : undefined}
-                markerMid="url(#n8n-bg-arrow)"
+                markerMid="url(#claaps-bg-arrow)"
                 vectorEffect="nonScalingStroke"
               />
               <g className="n8n-arrow-pulse motion-reduce:hidden">
@@ -176,15 +206,90 @@ export function N8nAutomationStrip() {
           ))}
         </svg>
 
-        {NODES.map((node) => {
+        {/* Top Row: User Request, Validation & Routing, Business Output */}
+        {TOP_NODES.map((node) => {
           const Icon = node.icon;
           return (
             <div
               key={node.label}
               className="absolute -translate-x-1/2 -translate-y-1/2"
-              style={{ left: node.left, top: node.top }}
+              style={{ left: node.left, top: "11.5%" }}
             >
-              <div className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#0D0A3B]/65 px-2.5 py-1.5 shadow-sm backdrop-blur-sm">
+              <div className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#0D0A3B]/70 px-2.5 py-1.5 shadow-sm backdrop-blur-sm">
+                <span
+                  className={`flex h-6 w-6 items-center justify-center rounded-lg ${
+                    node.accent
+                      ? "bg-[#E62E2D]/25 text-[#FF6B6A]"
+                      : "bg-indigo-400/20 text-indigo-200"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                </span>
+                <span className="whitespace-nowrap text-[11px] font-semibold text-white/85">
+                  {node.label}
+                </span>
+              </div>
+            </div>
+          );
+        })}
+
+        {/* Central Hub Node: CLAAPS AI Agent with CLAAPS Logo */}
+        <div
+          className="absolute -translate-x-1/2 -translate-y-1/2"
+          style={{ left: "50%", top: "11.5%" }}
+        >
+          <div className="flex items-center gap-2 rounded-xl border border-white/25 bg-[#140F52]/85 px-3 py-1.5 shadow-md ring-1 ring-[#E62E2D]/30 backdrop-blur-md">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white p-1 shadow-sm">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/brand/claaps-icon.png"
+                alt="CLAAPS"
+                className="h-full w-full object-contain"
+              />
+            </span>
+            <span className="whitespace-nowrap text-xs font-bold tracking-tight text-white">
+              CLAAPS AI Agent
+            </span>
+          </div>
+        </div>
+
+        {/* Middle Row: Knowledge, Prompt Logic, API Calls */}
+        {MIDDLE_NODES.map((node) => {
+          const Icon = node.icon;
+          return (
+            <div
+              key={node.label}
+              className="absolute -translate-x-1/2 -translate-y-1/2"
+              style={{ left: node.left, top: "71.5%" }}
+            >
+              <div className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#0D0A3B]/70 px-2.5 py-1.5 shadow-sm backdrop-blur-sm">
+                <span
+                  className={`flex h-6 w-6 items-center justify-center rounded-lg ${
+                    node.accent
+                      ? "bg-[#E62E2D]/25 text-[#FF6B6A]"
+                      : "bg-indigo-400/20 text-indigo-200"
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                </span>
+                <span className="whitespace-nowrap text-[11px] font-semibold text-white/85">
+                  {node.label}
+                </span>
+              </div>
+            </div>
+          );
+        })}
+
+        {/* Bottom Row: Webhooks, Automation, APIs, Database */}
+        {BOTTOM_NODES.map((node) => {
+          const Icon = node.icon;
+          return (
+            <div
+              key={node.label}
+              className="absolute -translate-x-1/2 -translate-y-1/2"
+              style={{ left: node.left, top: "88.5%" }}
+            >
+              <div className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#0D0A3B]/75 px-2.5 py-1.5 shadow-sm backdrop-blur-sm">
                 <span
                   className={`flex h-6 w-6 items-center justify-center rounded-lg ${
                     node.accent
@@ -208,7 +313,7 @@ export function N8nAutomationStrip() {
         className="absolute inset-0"
         style={{
           background:
-            "radial-gradient(ellipse 46% 72% at 50% 54%, rgba(13, 10, 59, 0.78) 0%, rgba(13, 10, 59, 0.35) 62%, transparent 100%)",
+            "radial-gradient(ellipse 48% 50% at 50% 44%, rgba(13, 10, 59, 0.8) 0%, rgba(13, 10, 59, 0.32) 65%, transparent 100%)",
         }}
       />
     </div>

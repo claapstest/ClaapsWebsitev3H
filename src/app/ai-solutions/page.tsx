@@ -17,7 +17,7 @@ export default function AiSolutionsPage() {
 
   return (
     <>
-      <section className="relative overflow-hidden bg-[#0D0A3B] py-16 text-white sm:py-20 lg:py-24">
+      <section className="relative overflow-hidden bg-[#0D0A3B] py-24 text-white sm:py-28 lg:py-32">
         <HeroAtmosphere />
         <N8nAutomationStrip />
         <div className="container-page relative z-10 flex flex-col items-center text-center">
