@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getSolutionCategories, solutions } from "@/content/solutions";
+import { AppDemoShowcase } from "@/components/demos/AppDemoShowcase";
 import { N8nAutomationStrip } from "@/components/solutions/N8nAutomationStrip";
 import { SolutionsCatalog } from "@/components/solutions/SolutionsCatalog";
 import { HeroAtmosphere } from "@/components/ui/HeroAtmosphere";
@@ -35,6 +36,20 @@ export default function AiSolutionsPage() {
               stored locally in TypeScript.
             </p>
           </div>
+        </div>
+      </section>
+
+      <section className="border-b border-slate-200/80 bg-white py-14 sm:py-16">
+        <div className="container-page">
+          <Suspense
+            fallback={
+              <div className="rounded-card border border-line bg-surface-muted p-8 text-sm text-ink-muted">
+                Loading interactive application previews...
+              </div>
+            }
+          >
+            <AppDemoShowcase />
+          </Suspense>
         </div>
       </section>
 

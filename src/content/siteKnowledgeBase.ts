@@ -15,7 +15,104 @@ import type { ChatbotFaqItem } from "@/types/solution";
  * immediately at runtime by Sandesh and the Home Operations Console
  * at $0 cost.
  */
-export const customKnowledgeEntries: ChatbotFaqItem[] = [];
+export const customKnowledgeEntries: ChatbotFaqItem[] = [
+  {
+    id: "app-demos-overview",
+    question: "What AI applications or live demo previews are on the website?",
+    answer:
+      "CLAAPS showcases interactive previews of three flagship AI applications on the AI Solutions page: ASK Veyra (Oracle Fusion Roles, Privileges and Risk Analytics AI Bot), Calling AI Agent (inbound and outbound voice calling from contact lists), and Claaps Recruit AI (AI resume scanning, scoring, and candidate filtering).",
+    category: "AI Solutions",
+    relatedIds: [],
+    keywords: [
+      "app",
+      "apps",
+      "application",
+      "applications",
+      "flagship",
+      "preview",
+      "previews",
+      "demos",
+      "developed",
+      "built",
+      "showcase",
+      "products",
+    ],
+    followUpHref: "/ai-solutions#app-demos",
+    followUpLabel: "Try App Previews",
+  },
+  {
+    id: "app-ask-veyra",
+    question: "What is ASK Veyra?",
+    answer:
+      "ASK Veyra is a CLAAPS AI application that retrieves Oracle Fusion Roles Catalog, Privileges, and Risk Management details (including Segregation of Duties conflicts) and displays them graphically and analytically inside a custom AI bot dashboard.",
+    category: "AI Solutions",
+    relatedIds: [],
+    keywords: [
+      "ask veyra",
+      "veyra",
+      "oracle",
+      "fusion",
+      "roles",
+      "catalog",
+      "privileges",
+      "risk",
+      "sod",
+      "segregation of duties",
+      "audit",
+      "dashboard",
+    ],
+    followUpHref: "/ai-solutions?demo=ask-veyra#app-demos",
+    followUpLabel: "Preview ASK Veyra",
+  },
+  {
+    id: "app-calling-ai-agent",
+    question: "What is the Calling AI Agent application?",
+    answer:
+      "The CLAAPS Calling AI Agent is a voice calling application that manages both inbound and outbound calls. It can dial out sequentially from a structured list of contacts or receive incoming calls with live transcripts, intent tracking, and automated call summaries.",
+    category: "Voice Agents",
+    relatedIds: [],
+    keywords: [
+      "calling ai agent",
+      "calling agent",
+      "outbound list",
+      "contact list",
+      "inbound queue",
+      "dial",
+      "receive calls",
+      "transcript",
+      "voice app",
+    ],
+    followUpHref: "/ai-solutions?demo=calling-ai-agent#app-demos",
+    followUpLabel: "Preview Calling AI Agent",
+  },
+  {
+    id: "app-claaps-recruit-ai",
+    question: "What is Claaps Recruit AI?",
+    answer:
+      "Claaps Recruit AI scans incoming resumes automatically, extracts skills and experience, scores candidate fit, and provides fast filtering options so recruiters can shortlist experienced, well-matched candidates in seconds.",
+    category: "AI Solutions",
+    relatedIds: [],
+    keywords: [
+      "claaps recruit ai",
+      "recruit ai",
+      "recruit",
+      "recruiting",
+      "recruitment",
+      "resume",
+      "resumes",
+      "cv",
+      "candidate",
+      "candidates",
+      "hiring",
+      "hr",
+      "screening",
+      "shortlist",
+      "filter",
+    ],
+    followUpHref: "/ai-solutions?demo=claaps-recruit-ai#app-demos",
+    followUpLabel: "Preview Claaps Recruit AI",
+  },
+];
 
 /**
  * Dynamic entries synced directly from `src/content/solutions.ts` so edits

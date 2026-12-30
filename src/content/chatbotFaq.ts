@@ -314,6 +314,18 @@ function scoreEntry(item: ChatbotFaqItem, rawQuery: string): number {
   if (item.id === "kb-operations-console" && /\b(operations console|console|pii tester|redactpii)\b/.test(normalized)) {
     score += 9;
   }
+  if (item.id === "app-ask-veyra" && /\b(veyra|oracle|fusion|privileges|sod|segregation of duties)\b/.test(normalized)) {
+    score += 18;
+  }
+  if (item.id === "app-claaps-recruit-ai" && /\b(recruit|recruiting|recruitment|resume|resumes|cv|candidate|candidates|shortlist|hiring|hr)\b/.test(normalized)) {
+    score += 18;
+  }
+  if (item.id === "app-calling-ai-agent" && /\b(calling ai agent|calling agent|contact list|dial|outbound list|receive calls)\b/.test(normalized)) {
+    score += 16;
+  }
+  if (item.id === "app-demos-overview" && /\b(applications?|flagship|app previews?|live previews?|developed)\b/.test(normalized)) {
+    score += 12;
+  }
   if (item.id === "kb-zero-cost-architecture" && /\b(paid api|api key|zero cost|local mode|no cost|openai|llm)\b/.test(normalized)) {
     score += 9;
   }
