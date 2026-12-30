@@ -25,32 +25,32 @@ interface ConnectorSpec {
 // Middle row (y=286): Knowledge | Prompt Logic | API Calls
 // Bottom row (y=354): Webhooks | Automation | APIs | Database
 const CONNECTORS: ConnectorSpec[] = [
-  // Top horizontal flow
+  // Top horizontal flow (y=38)
   {
     id: "req-to-val",
-    d: "M 135 46 L 335 46",
+    d: "M 135 38 L 335 38",
     color: "#818CF8",
     duration: "2.4s",
     delay: "0s",
   },
   {
     id: "val-to-agent",
-    d: "M 335 46 L 600 46",
+    d: "M 335 38 L 600 38",
     color: "#E62E2D",
     duration: "2.6s",
     delay: "0.4s",
   },
   {
     id: "agent-to-output",
-    d: "M 600 46 L 1045 46",
+    d: "M 600 38 L 1045 38",
     color: "#818CF8",
     duration: "3.0s",
     delay: "0.9s",
   },
-  // CLAAPS AI Agent (600, 46) down around center text -> Middle row (y=286)
+  // CLAAPS AI Agent (600, 38) down around center text -> Middle row (y=298)
   {
     id: "agent-to-knowledge",
-    d: "M 600 46 C 420 75, 220 130, 240 286",
+    d: "M 600 38 C 420 70, 220 135, 240 298",
     color: "#818CF8",
     duration: "3.8s",
     delay: "0.5s",
@@ -58,7 +58,7 @@ const CONNECTORS: ConnectorSpec[] = [
   },
   {
     id: "agent-to-prompt",
-    d: "M 600 46 C 490 120, 490 215, 600 286",
+    d: "M 600 38 C 490 120, 490 225, 600 298",
     color: "#E62E2D",
     duration: "3.6s",
     delay: "1.0s",
@@ -66,37 +66,37 @@ const CONNECTORS: ConnectorSpec[] = [
   },
   {
     id: "agent-to-apicalls",
-    d: "M 600 46 C 780 75, 980 130, 960 286",
+    d: "M 600 38 C 780 70, 980 135, 960 298",
     color: "#818CF8",
     duration: "3.8s",
     delay: "1.4s",
     dashed: true,
   },
-  // Middle row -> Bottom integration bar (y=354)
+  // Middle row -> Bottom integration bar (y=360)
   {
     id: "knowledge-to-webhooks",
-    d: "M 240 286 C 240 322, 240 328, 240 354",
+    d: "M 240 298 L 240 360",
     color: "#818CF8",
     duration: "2.2s",
     delay: "1.2s",
   },
   {
     id: "prompt-to-automation",
-    d: "M 600 286 C 540 320, 480 328, 480 354",
+    d: "M 600 298 C 540 326, 480 336, 480 360",
     color: "#E62E2D",
     duration: "2.4s",
     delay: "1.6s",
   },
   {
     id: "prompt-to-apis",
-    d: "M 600 286 C 660 320, 720 328, 720 354",
+    d: "M 600 298 C 660 326, 720 336, 720 360",
     color: "#818CF8",
     duration: "2.4s",
     delay: "1.9s",
   },
   {
     id: "apicalls-to-db",
-    d: "M 960 286 C 960 322, 960 328, 960 354",
+    d: "M 960 298 L 960 360",
     color: "#E62E2D",
     duration: "2.2s",
     delay: "2.1s",
@@ -158,9 +158,9 @@ export function N8nAutomationStrip() {
           {/* Subtle dashed container around bottom integration row */}
           <rect
             x="160"
-            y="324"
+            y="330"
             width="880"
-            height="60"
+            height="58"
             rx="14"
             fill="rgba(255, 255, 255, 0.02)"
             stroke="rgba(255, 255, 255, 0.14)"
@@ -213,7 +213,7 @@ export function N8nAutomationStrip() {
             <div
               key={node.label}
               className="absolute -translate-x-1/2 -translate-y-1/2"
-              style={{ left: node.left, top: "11.5%" }}
+              style={{ left: node.left, top: "9.5%" }}
             >
               <div className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#0D0A3B]/70 px-2.5 py-1.5 shadow-sm backdrop-blur-sm">
                 <span
@@ -236,7 +236,7 @@ export function N8nAutomationStrip() {
         {/* Central Hub Node: CLAAPS AI Agent with CLAAPS Logo */}
         <div
           className="absolute -translate-x-1/2 -translate-y-1/2"
-          style={{ left: "50%", top: "11.5%" }}
+          style={{ left: "50%", top: "9.5%" }}
         >
           <div className="flex items-center gap-2 rounded-xl border border-white/25 bg-[#140F52]/85 px-3 py-1.5 shadow-md ring-1 ring-[#E62E2D]/30 backdrop-blur-md">
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white p-1 shadow-sm">
@@ -260,7 +260,7 @@ export function N8nAutomationStrip() {
             <div
               key={node.label}
               className="absolute -translate-x-1/2 -translate-y-1/2"
-              style={{ left: node.left, top: "71.5%" }}
+              style={{ left: node.left, top: "74.5%" }}
             >
               <div className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#0D0A3B]/70 px-2.5 py-1.5 shadow-sm backdrop-blur-sm">
                 <span
@@ -287,7 +287,7 @@ export function N8nAutomationStrip() {
             <div
               key={node.label}
               className="absolute -translate-x-1/2 -translate-y-1/2"
-              style={{ left: node.left, top: "88.5%" }}
+              style={{ left: node.left, top: "90%" }}
             >
               <div className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#0D0A3B]/75 px-2.5 py-1.5 shadow-sm backdrop-blur-sm">
                 <span
@@ -313,7 +313,7 @@ export function N8nAutomationStrip() {
         className="absolute inset-0"
         style={{
           background:
-            "radial-gradient(ellipse 48% 50% at 50% 44%, rgba(13, 10, 59, 0.8) 0%, rgba(13, 10, 59, 0.32) 65%, transparent 100%)",
+            "radial-gradient(ellipse 46% 42% at 50% 39%, rgba(13, 10, 59, 0.8) 0%, rgba(13, 10, 59, 0.3) 65%, transparent 100%)",
         }}
       />
     </div>
