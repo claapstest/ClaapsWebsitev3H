@@ -1175,7 +1175,7 @@ export function ChatbotWidget({
             </span>
 
             <span className="text-xs font-bold tracking-tight text-white">
-              Ask CLAAPS
+              Ask Sandesh
             </span>
 
             <span
