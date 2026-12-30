@@ -47,10 +47,9 @@ function drawCover(
 }
 
 /**
- * 60fps GPU-accelerated, double-buffered canvas cross-fader for Sandesh's
- * pixel-locked photorealistic expression frames. Always paints a 100% opaque
- * base frame before blending the incoming frame so white flashes/glitches are
- * mathematically impossible.
+ * 60fps double-buffered canvas cross-fader for Sandesh's pixel-locked
+ * photorealistic expression frames. Always draws an opaque base layer before
+ * blending the incoming expression so white flashes never occur.
  */
 export function SandeshAvatarStage({
   isSpeaking,
@@ -62,12 +61,14 @@ export function SandeshAvatarStage({
   alt,
 }: SandeshAvatarStageProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const imagesRef = useRef<Partial<Record<SandeshExpressionKey, HTMLImageElement>>>({});
+  const imagesRef = useRef<
+    Partial<Record<SandeshExpressionKey, HTMLImageElement>>
+  >({});
   const stateRef = useRef({ isSpeaking, isListening, hasBlinkFrame });
   const paintOnceRef = useRef<(() => void) | null>(null);
   stateRef.current = { isSpeaking, isListening, hasBlinkFrame };
 
-  // Preload and decode all expression frames into GPU memory once
+  // Reliably preload & decode every expression frame (never miss onload)
   useEffect(() => {
     let cancelled = false;
     const keys: SandeshExpressionKey[] = hasBlinkFrame
@@ -76,22 +77,26 @@ export function SandeshAvatarStage({
 
     for (const key of keys) {
       const img = new Image();
-      img.decoding = "sync";
-      img.src = key === "idle" ? portraitSrc : FRAME_URLS[key];
       const markReady = () => {
-        if (!cancelled) {
-          imagesRef.current[key] = img;
-          if (key === "idle" || key === "smile") {
-            paintOnceRef.current?.();
-          }
+        if (cancelled || !img.naturalWidth) return;
+        if (imagesRef.current[key] === img) return;
+        imagesRef.current[key] = img;
+        if (key === "idle" || key === "smile") {
+          paintOnceRef.current?.();
         }
       };
+
+      // Attach onload BEFORE assigning src so cached images never slip past
+      img.onload = markReady;
+      img.src = key === "idle" ? portraitSrc : FRAME_URLS[key];
+
+      if (img.complete && img.naturalWidth > 0) {
+        markReady();
+      }
       if (typeof img.decode === "function") {
         img.decode().then(markReady).catch(() => {
-          img.onload = markReady;
+          // onload handler above will still mark the frame ready
         });
-      } else {
-        img.onload = markReady;
       }
     }
 
@@ -112,41 +117,41 @@ export function SandeshAvatarStage({
     let currentKey: SandeshExpressionKey = "smile";
     let targetKey: SandeshExpressionKey = "smile";
     let transitionStart = 0;
-    let transitionDuration = 160;
+    let transitionDuration = 120;
     let inTransition = false;
 
-    // Unified single-owner animation timeline (zero competing timers!)
-    let nextSpeakChangeAt = performance.now();
-    let speakIndex = 0;
-    let nextBlinkAt = performance.now() + 2800 + Math.random() * 1800;
-    let blinkPhase: "none" | "closing" | "opening" = "none";
-    let blinkTimer = 0;
-    let nextSmileToggleAt = performance.now() + 3600;
-    let restingSmile = true;
-
+    // High-contrast conversational syllable sequence (no dead pauses)
     const speakCycle: SandeshExpressionKey[] = [
-      "speak1",
-      "speak2",
-      "speak3",
-      "speak1",
-      "speak2",
-      "speak3",
-      "smile",
-      "speak1",
-      "speak2",
+      "speak2", // open "ah"
+      "speak3", // rounded "oh"
+      "speak1", // parted smiling
+      "speak3", // rounded "oo"
+      "speak2", // open "ah"
+      "idle", // brief natural lip closure between words
+      "speak2", // open
+      "speak1", // parted
+      "speak3", // rounded
+      "smile", // warm beat
     ];
+
+    let speakIndex = 0;
+    let nextBlinkAt = performance.now() + 2600 + Math.random() * 1800;
+    let blinkPhase: "none" | "closing" | "opening" = "none";
+    let blinkUntil = 0;
+    let nextIdleShiftAt = performance.now() + 3400;
+    let restingSmile = true;
+    let wasSpeaking = false;
 
     const startTransition = (
       next: SandeshExpressionKey,
       durationMs: number,
       now: number
     ) => {
+      if (!imagesRef.current[next]) return;
       if (next === targetKey && inTransition) return;
       if (next === currentKey && !inTransition) return;
-      // Only start a new dissolve cleanly when the frame exists in memory
-      if (!imagesRef.current[next]) return;
+
       if (inTransition) {
-        // Snap base to whichever frame is visually dominant to prevent jumpiness
         const p = Math.min(1, (now - transitionStart) / transitionDuration);
         if (p >= 0.5) {
           currentKey = targetKey;
@@ -154,8 +159,24 @@ export function SandeshAvatarStage({
       }
       targetKey = next;
       transitionStart = now;
-      transitionDuration = Math.max(60, durationMs);
+      transitionDuration = Math.max(55, durationMs);
       inTransition = true;
+    };
+
+    const pickNextSpeakFrame = (): SandeshExpressionKey => {
+      const queued = queuedPhonemeRef.current;
+      queuedPhonemeRef.current = null;
+      if (queued && imagesRef.current[queued] && queued !== currentKey) {
+        return queued;
+      }
+      for (let tries = 0; tries < speakCycle.length; tries++) {
+        const candidate = speakCycle[speakIndex % speakCycle.length];
+        speakIndex += 1;
+        if (imagesRef.current[candidate] && candidate !== currentKey) {
+          return candidate;
+        }
+      }
+      return currentKey;
     };
 
     const render = (now: number) => {
@@ -171,62 +192,99 @@ export function SandeshAvatarStage({
 
       const imgs = imagesRef.current;
       const fallbackImg = imgs.idle || imgs.smile;
-      const { isSpeaking: speaking, isListening: listening, hasBlinkFrame: canBlink } =
-        stateRef.current;
+      const {
+        isSpeaking: speaking,
+        isListening: listening,
+        hasBlinkFrame: canBlink,
+      } = stateRef.current;
 
-      // Advance unified expression state machine (never fires overlapping timers)
-      if (!prefersReducedMotion) {
-        if (speaking) {
+      if (!prefersReducedMotion && fallbackImg) {
+        // React immediately on speech start / stop transitions
+        if (speaking && !wasSpeaking) {
           blinkPhase = "none";
-          if (!inTransition && now >= nextSpeakChangeAt) {
-            const queued = queuedPhonemeRef.current;
-            queuedPhonemeRef.current = null;
-            const nextKey =
-              queued || speakCycle[speakIndex % speakCycle.length];
-            speakIndex += 1;
-            const fadeMs = nextKey === "smile" ? 170 : 135;
-            startTransition(nextKey, fadeMs, now);
-            nextSpeakChangeAt = now + (nextKey === "smile" ? 210 : 175 + Math.random() * 55);
-          }
-        } else {
+          startTransition(pickNextSpeakFrame(), 100, now);
+        } else if (!speaking && wasSpeaking) {
+          blinkPhase = "none";
           queuedPhonemeRef.current = null;
-          // Natural periodic blink when paused / listening
+          startTransition("smile", 280, now);
+          nextIdleShiftAt = now + 3200 + Math.random() * 1800;
+        }
+        wasSpeaking = speaking;
+
+        if (speaking) {
+          // Continuous silky syllable flow while talking + occasional mid-speech blink
           if (canBlink && blinkPhase === "none" && now >= nextBlinkAt && !inTransition) {
             blinkPhase = "closing";
-            blinkTimer = now + 90;
-            startTransition("blink", 80, now);
-          } else if (blinkPhase === "closing" && now >= blinkTimer) {
+            blinkUntil = now + 80;
+            startTransition("blink", 75, now);
+          } else if (blinkPhase === "closing" && now >= blinkUntil) {
             blinkPhase = "opening";
-            blinkTimer = now + 115;
-            startTransition(listening || restingSmile ? "smile" : "idle", 105, now);
-          } else if (blinkPhase === "opening" && now >= blinkTimer) {
+            blinkUntil = now + 95;
+            startTransition("speak1", 90, now);
+          } else if (blinkPhase === "opening" && now >= blinkUntil) {
             blinkPhase = "none";
-            nextBlinkAt = now + 3200 + Math.random() * 2400;
+            nextBlinkAt = now + 3800 + Math.random() * 2200;
+          } else if (blinkPhase === "none" && !inTransition) {
+            const next = pickNextSpeakFrame();
+            const isBeat = next === "idle" || next === "smile";
+            startTransition(next, isBeat ? 115 : 135, now);
+          }
+        } else {
+          // Calm smiling idle with natural eye blinks
+          if (canBlink && blinkPhase === "none" && now >= nextBlinkAt && !inTransition) {
+            blinkPhase = "closing";
+            blinkUntil = now + 90;
+            startTransition("blink", 80, now);
+          } else if (blinkPhase === "closing" && now >= blinkUntil) {
+            blinkPhase = "opening";
+            blinkUntil = now + 115;
+            startTransition(listening || restingSmile ? "smile" : "idle", 105, now);
+          } else if (blinkPhase === "opening" && now >= blinkUntil) {
+            blinkPhase = "none";
+            nextBlinkAt = now + 3000 + Math.random() * 2200;
           } else if (blinkPhase === "none" && !inTransition) {
             if (listening && currentKey !== "smile") {
-              startTransition("smile", 380, now);
-            } else if (!listening && now >= nextSmileToggleAt) {
+              startTransition("smile", 340, now);
+            } else if (!listening && now >= nextIdleShiftAt) {
               restingSmile = !restingSmile;
-              startTransition(restingSmile ? "smile" : "idle", 700, now);
-              nextSmileToggleAt = now + 3800 + Math.random() * 2000;
+              startTransition(restingSmile ? "smile" : "idle", 650, now);
+              nextIdleShiftAt = now + 3600 + Math.random() * 2000;
             }
           }
         }
       }
 
-      // Draw opaque 100%-alpha double-buffered frame
       if (fallbackImg) {
         const baseImg = imgs[currentKey] || fallbackImg;
         const nextImg = imgs[targetKey] || baseImg;
 
-        const breath = prefersReducedMotion
-          ? 1
-          : 1.003 + Math.sin(now * 0.0011) * (speaking ? 0.006 : 0.003);
+        // Organic human head & breathing micro-motion at 60fps
+        let scale = 1;
+        let shiftX = 0;
+        let shiftY = 0;
+        let tilt = 0;
+
+        if (!prefersReducedMotion) {
+          if (speaking) {
+            scale = 1.012 + Math.sin(now * 0.0028) * 0.005;
+            shiftX = Math.sin(now * 0.0019) * cw * 0.003;
+            shiftY = Math.sin(now * 0.0042) * ch * 0.0038;
+            tilt = Math.sin(now * 0.0017) * 0.0065;
+          } else if (listening) {
+            scale = 1.014 + Math.sin(now * 0.0018) * 0.003;
+            shiftY = Math.sin(now * 0.0024) * ch * 0.0022;
+            tilt = Math.sin(now * 0.0012) * 0.0035;
+          } else {
+            scale = 1.005 + Math.sin(now * 0.0011) * 0.003;
+            shiftY = Math.sin(now * 0.0011) * ch * 0.0015;
+          }
+        }
 
         ctx.save();
-        ctx.translate(cw / 2, ch * 0.35);
-        ctx.scale(breath, breath);
-        ctx.translate(-cw / 2, -ch * 0.35);
+        ctx.translate(cw / 2 + shiftX, ch * 0.36 + shiftY);
+        ctx.rotate(tilt);
+        ctx.scale(scale, scale);
+        ctx.translate(-cw / 2, -ch * 0.36);
 
         // Layer 1: always 100% opaque — zero white flash possible
         ctx.globalAlpha = 1;
@@ -234,7 +292,10 @@ export function SandeshAvatarStage({
 
         // Layer 2: silky eased alpha dissolve directly over opaque Layer 1
         if (inTransition) {
-          const raw = Math.min(1, Math.max(0, (now - transitionStart) / transitionDuration));
+          const raw = Math.min(
+            1,
+            Math.max(0, (now - transitionStart) / transitionDuration)
+          );
           const eased = easeInOutSine(raw);
           ctx.globalAlpha = eased;
           drawCover(ctx, nextImg, cw, ch);
@@ -247,7 +308,6 @@ export function SandeshAvatarStage({
 
         ctx.restore();
       } else {
-        // Dark neutral backing before first frame decodes (never bright white)
         ctx.fillStyle = "#1E1B24";
         ctx.fillRect(0, 0, cw, ch);
       }

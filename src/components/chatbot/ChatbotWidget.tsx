@@ -305,6 +305,10 @@ export function ChatbotWidget({
   const speakingVideoRef = useRef<HTMLVideoElement>(null);
   const queuedPhonemeRef = useRef<SandeshExpressionKey | null>(null);
   const speakStepRef = useRef(0);
+  const speechIdRef = useRef(0);
+  const speakFallbackTimerRef = useRef<number | null>(null);
+  const speakKeepAliveRef = useRef<number | null>(null);
+  const speakStartDelayRef = useRef<number | null>(null);
   const audioEnabledRef = useRef(audioEnabled);
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -398,7 +402,24 @@ export function ChatbotWidget({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  function clearSpeechTimers() {
+    if (speakStartDelayRef.current !== null) {
+      window.clearTimeout(speakStartDelayRef.current);
+      speakStartDelayRef.current = null;
+    }
+    if (speakFallbackTimerRef.current !== null) {
+      window.clearTimeout(speakFallbackTimerRef.current);
+      speakFallbackTimerRef.current = null;
+    }
+    if (speakKeepAliveRef.current !== null) {
+      window.clearInterval(speakKeepAliveRef.current);
+      speakKeepAliveRef.current = null;
+    }
+  }
+
   function stopSpeechAndMic() {
+    speechIdRef.current += 1;
+    clearSpeechTimers();
     queuedPhonemeRef.current = null;
     setMicActive(false);
     setMicError(null);
@@ -419,47 +440,84 @@ export function ChatbotWidget({
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
       return;
     }
+
+    const myId = speechIdRef.current + 1;
+    speechIdRef.current = myId;
+    clearSpeechTimers();
+    queuedPhonemeRef.current = null;
+
+    // Immediately activate speaking facial expressions so mouth moves right away
+    setVoiceStatus("speaking");
+
+    const wordCount = Math.max(1, text.trim().split(/\s+/).length);
+    const estDurationMs = Math.max(1800, Math.min(20000, wordCount * 390));
+
+    // Safety fallback if a browser skips onend (prevents getting stuck speaking)
+    speakFallbackTimerRef.current = window.setTimeout(() => {
+      if (speechIdRef.current !== myId) return;
+      clearSpeechTimers();
+      queuedPhonemeRef.current = null;
+      setVoiceStatus("ready");
+    }, estDurationMs + 1200);
+
     try {
       window.speechSynthesis.cancel();
-      queuedPhonemeRef.current = null;
 
-      const utterance = new SpeechSynthesisUtterance(text);
-      const { voice, isMale } = pickIndianMaleVoice();
-      if (voice) {
-        utterance.voice = voice;
-        utterance.lang = voice.lang || "en-IN";
-      } else {
-        utterance.lang = "en-IN";
-      }
-      utterance.rate = 0.96;
-      utterance.pitch = isMale ? 0.97 : 0.88;
+      // Brief delay after cancel() avoids Chrome/Edge dropping onstart
+      speakStartDelayRef.current = window.setTimeout(() => {
+        if (speechIdRef.current !== myId) return;
 
-      utterance.onstart = () => {
-        setVoiceStatus("speaking");
-      };
+        const utterance = new SpeechSynthesisUtterance(text);
+        const { voice, isMale } = pickIndianMaleVoice();
+        if (voice) {
+          utterance.voice = voice;
+          utterance.lang = voice.lang || "en-IN";
+        } else {
+          utterance.lang = "en-IN";
+        }
+        utterance.rate = 0.96;
+        utterance.pitch = isMale ? 0.97 : 0.88;
 
-      utterance.onboundary = (event) => {
-        if (prefersReducedMotion) return;
-        const snippet = text.slice(event.charIndex, event.charIndex + 8);
-        speakStepRef.current += 1;
-        queuedPhonemeRef.current = chooseExpressionForWord(
-          snippet,
-          speakStepRef.current
-        );
-      };
+        utterance.onstart = () => {
+          if (speechIdRef.current !== myId) return;
+          setVoiceStatus("speaking");
+        };
 
-      utterance.onend = () => {
-        queuedPhonemeRef.current = null;
-        setVoiceStatus("ready");
-      };
+        utterance.onboundary = (event) => {
+          if (speechIdRef.current !== myId || prefersReducedMotion) return;
+          const snippet = text.slice(event.charIndex, event.charIndex + 8);
+          speakStepRef.current += 1;
+          queuedPhonemeRef.current = chooseExpressionForWord(
+            snippet,
+            speakStepRef.current
+          );
+        };
 
-      utterance.onerror = () => {
-        queuedPhonemeRef.current = null;
-        setVoiceStatus("ready");
-      };
+        const finish = () => {
+          if (speechIdRef.current !== myId) return;
+          clearSpeechTimers();
+          queuedPhonemeRef.current = null;
+          setVoiceStatus("ready");
+        };
 
-      window.speechSynthesis.speak(utterance);
+        utterance.onend = finish;
+        utterance.onerror = finish;
+
+        window.speechSynthesis.speak(utterance);
+
+        // Keep Chrome/Edge speechSynthesis from auto-pausing mid-paragraph
+        speakKeepAliveRef.current = window.setInterval(() => {
+          if (speechIdRef.current !== myId) {
+            clearSpeechTimers();
+            return;
+          }
+          if (window.speechSynthesis.paused) {
+            window.speechSynthesis.resume();
+          }
+        }, 5000);
+      }, 45);
     } catch {
+      clearSpeechTimers();
       queuedPhonemeRef.current = null;
       setVoiceStatus("ready");
     }
@@ -470,6 +528,8 @@ export function ChatbotWidget({
       const next = !prev;
       audioEnabledRef.current = next;
       if (!next) {
+        speechIdRef.current += 1;
+        clearSpeechTimers();
         queuedPhonemeRef.current = null;
         if (typeof window !== "undefined" && "speechSynthesis" in window) {
           window.speechSynthesis.cancel();
@@ -508,6 +568,8 @@ export function ChatbotWidget({
       // ignore
     }
     recognitionRef.current = null;
+    speechIdRef.current += 1;
+    clearSpeechTimers();
     queuedPhonemeRef.current = null;
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
