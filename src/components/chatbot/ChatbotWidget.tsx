@@ -143,11 +143,13 @@ function mapSpeechError(code?: string): string {
   switch (code) {
     case "not-allowed":
     case "service-not-allowed":
-      return "Microphone permission denied. Type below or retry mic access.";
+      return "Microphone access is blocked. Allow mic permission in your browser's address bar, or type below.";
     case "audio-capture":
-      return "No microphone detected. You can continue typing below.";
+      return "No working microphone found. Check your audio input or type below.";
+    case "no-speech":
+      return "Didn't catch any speech. Tap the mic to try again, or type below.";
     case "aborted":
-      return "Voice input stopped. Tap Retry Mic to try again.";
+      return "Voice input stopped. Tap the mic when ready.";
     case "network":
       return "Speech service hit a network issue. Retry or type below.";
     default:
@@ -354,13 +356,14 @@ export function ChatbotWidget({
     });
   }
 
-  function handleToggleMic() {
+  async function handleToggleMic() {
     if (micActive) {
       try {
         recognitionRef.current?.stop();
       } catch {
         // ignore
       }
+      recognitionRef.current = null;
       setMicActive(false);
       setVoiceStatus(ttsEnabledRef.current ? "ready" : "muted");
       return;
@@ -369,13 +372,48 @@ export function ChatbotWidget({
     const Ctor = getSpeechRecognitionCtor();
     if (!Ctor) {
       setMicError(
-        "Voice input isn't supported in this browser. Type your question below."
+        "Voice input isn't supported in this browser. Try Chrome or Edge, or type below."
       );
       return;
     }
 
+    // Stop any previous recognition or TTS playback before acquiring mic
     try {
-      setMicError(null);
+      recognitionRef.current?.stop();
+    } catch {
+      // ignore
+    }
+    recognitionRef.current = null;
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+
+    setMicError(null);
+
+    // Explicitly request microphone permission via getUserMedia first so the
+    // browser prompts reliably instead of failing silently in SpeechRecognition.
+    if (typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach((track) => track.stop());
+      } catch (err) {
+        const errName = err instanceof Error ? err.name : "";
+        if (errName === "NotAllowedError" || errName === "PermissionDeniedError") {
+          setMicError(
+            "Microphone access is blocked. Allow mic permission in your browser's address bar, or type below."
+          );
+        } else if (errName === "NotFoundError" || errName === "DevicesNotFoundError") {
+          setMicError("No working microphone found. Check your audio input or type below.");
+        } else {
+          setMicError("Unable to access microphone. Please check permissions or type below.");
+        }
+        setMicActive(false);
+        setVoiceStatus(ttsEnabledRef.current ? "ready" : "muted");
+        return;
+      }
+    }
+
+    try {
       if (!callActive) {
         setCallActive(true);
         setStageExpanded(true);
@@ -389,6 +427,7 @@ export function ChatbotWidget({
       recognition.onresult = (event) => {
         const transcript = event.results?.[0]?.[0]?.transcript?.trim() || "";
         setMicActive(false);
+        recognitionRef.current = null;
         setVoiceStatus(ttsEnabledRef.current ? "ready" : "muted");
         if (transcript) {
           sendFreeText(transcript);
@@ -397,12 +436,21 @@ export function ChatbotWidget({
 
       recognition.onerror = (event) => {
         setMicActive(false);
+        recognitionRef.current = null;
         setMicError(mapSpeechError(event?.error));
         setVoiceStatus(ttsEnabledRef.current ? "ready" : "muted");
       };
 
       recognition.onend = () => {
         setMicActive(false);
+        recognitionRef.current = null;
+        setVoiceStatus((prev) =>
+          prev === "listening"
+            ? ttsEnabledRef.current
+              ? "ready"
+              : "muted"
+            : prev
+        );
       };
 
       recognitionRef.current = recognition;
@@ -411,6 +459,7 @@ export function ChatbotWidget({
       recognition.start();
     } catch {
       setMicActive(false);
+      recognitionRef.current = null;
       setMicError("Unable to start microphone. You can continue typing below.");
       setVoiceStatus(ttsEnabledRef.current ? "ready" : "muted");
     }
