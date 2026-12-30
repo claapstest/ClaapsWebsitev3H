@@ -34,12 +34,14 @@ import {
 } from "@/content/chatbotFaq";
 import { redactPii } from "@/lib/redactPii";
 import type { ChatbotFaqItem } from "@/types/solution";
+import type { LiveAvatarSession } from "@heygen/liveavatar-web-sdk";
 
 export interface ChatbotWidgetProps {
   agentName?: string;
   hasAgentVideo?: boolean;
   hasSpeakingVideo?: boolean;
   hasAgentPortrait?: boolean;
+  liveAvatarEnabled?: boolean;
   videoSrc?: string;
   speakingVideoSrc?: string;
   portraitSrc?: string;
@@ -157,10 +159,11 @@ function mapSpeechError(code?: string): string {
 }
 
 export function ChatbotWidget({
-  agentName = "CLAAPS Guide",
+  agentName = "Sandesh",
   hasAgentVideo = false,
   hasSpeakingVideo = false,
   hasAgentPortrait = true,
+  liveAvatarEnabled = false,
   videoSrc = "/video/agent-loop.mp4",
   speakingVideoSrc = "/video/agent-speaking.mp4",
   portraitSrc = "/images/agent-portrait.jpg",
@@ -177,6 +180,8 @@ export function ChatbotWidget({
   const [portraitFailed, setPortraitFailed] = useState(!hasAgentPortrait);
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus>("ready");
   const [isTyping, setIsTyping] = useState(false);
+  const [liveConnecting, setLiveConnecting] = useState(false);
+  const [liveStreamReady, setLiveStreamReady] = useState(false);
 
   const [input, setInput] = useState("");
   const [inputFocused, setInputFocused] = useState(false);
@@ -193,6 +198,10 @@ export function ChatbotWidget({
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const idleVideoRef = useRef<HTMLVideoElement>(null);
   const speakingVideoRef = useRef<HTMLVideoElement>(null);
+  const liveVideoRef = useRef<HTMLVideoElement>(null);
+  const liveSessionRef = useRef<LiveAvatarSession | null>(null);
+  const liveReadyRef = useRef(false);
+  const connectGenRef = useRef(0);
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const toggleButtonRef = useRef<HTMLButtonElement>(null);
@@ -200,6 +209,7 @@ export function ChatbotWidget({
   const prefersReducedMotion = useReducedMotion();
 
   ttsEnabledRef.current = ttsEnabled;
+  liveReadyRef.current = liveStreamReady;
 
   const suggestedFaqs = useMemo(() => getSuggestedFaqs(), []);
 
@@ -293,7 +303,27 @@ export function ChatbotWidget({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  function stopLiveSession() {
+    connectGenRef.current += 1;
+    setLiveConnecting(false);
+    setLiveStreamReady(false);
+    liveReadyRef.current = false;
+
+    const session = liveSessionRef.current;
+    liveSessionRef.current = null;
+    if (session) {
+      session.stop().catch(() => {
+        // Ignore teardown errors on already-closed sessions
+      });
+    }
+    const vid = liveVideoRef.current;
+    if (vid) {
+      vid.srcObject = null;
+    }
+  }
+
   function endCall() {
+    stopLiveSession();
     setCallActive(false);
     setMicActive(false);
     setMicError(null);
@@ -309,16 +339,145 @@ export function ChatbotWidget({
     }
   }
 
-  function startCall() {
+  async function startCall() {
     // Decoupled from mic permission: starts stage & timer immediately
     setMicError(null);
     setCallActive(true);
     setStageExpanded(true);
-    setVoiceStatus(ttsEnabledRef.current ? "ready" : "muted");
+
+    let shouldTryLive = liveAvatarEnabled;
+    if (!shouldTryLive) {
+      // Runtime check in case env vars were added without a static rebuild
+      try {
+        const statusRes = await fetch("/api/avatar/token", {
+          method: "GET",
+          cache: "no-store",
+        });
+        const statusData = (await statusRes.json().catch(() => null)) as {
+          enabled?: boolean;
+        } | null;
+        shouldTryLive = Boolean(statusData?.enabled);
+      } catch {
+        shouldTryLive = false;
+      }
+    }
+
+    if (!shouldTryLive) {
+      setVoiceStatus(ttsEnabledRef.current ? "ready" : "muted");
+      return;
+    }
+
+    // Enable audio output on explicit user click so WebRTC audio is unblocked
+    setTtsEnabled(true);
+    ttsEnabledRef.current = true;
+    setLiveConnecting(true);
+    setVoiceStatus("ready");
+
+    const myGen = connectGenRef.current + 1;
+    connectGenRef.current = myGen;
+
+    try {
+      const tokenRes = await fetch("/api/avatar/token", {
+        method: "POST",
+        cache: "no-store",
+      });
+      const tokenData = (await tokenRes.json().catch(() => null)) as {
+        sessionToken?: string;
+        error?: string;
+      } | null;
+
+      if (connectGenRef.current !== myGen) return;
+
+      if (!tokenRes.ok || !tokenData?.sessionToken) {
+        setLiveConnecting(false);
+        setMicError(
+          tokenData?.error ||
+            "Live avatar is unavailable right now. Continuing in local mode."
+        );
+        return;
+      }
+
+      const { LiveAvatarSession, SessionEvent, AgentEventsEnum } = await import(
+        "@heygen/liveavatar-web-sdk"
+      );
+
+      if (connectGenRef.current !== myGen) return;
+
+      const session = new LiveAvatarSession(tokenData.sessionToken, {
+        autoKeepAlive: true,
+        voiceChat: {
+          autoStart: false,
+          defaultMuted: true,
+        },
+      });
+
+      session.on(SessionEvent.SESSION_STREAM_READY, () => {
+        if (connectGenRef.current !== myGen) return;
+        const vid = liveVideoRef.current;
+        if (vid) {
+          vid.muted = !ttsEnabledRef.current;
+          session.attach(vid);
+          vid.play().catch(() => {
+            // Autoplay fallback handled by user interaction
+          });
+        }
+        setLiveConnecting(false);
+        setLiveStreamReady(true);
+        liveReadyRef.current = true;
+        setVoiceStatus("ready");
+      });
+
+      session.on(AgentEventsEnum.AVATAR_SPEAK_STARTED, () => {
+        if (connectGenRef.current !== myGen) return;
+        setVoiceStatus("speaking");
+      });
+
+      session.on(AgentEventsEnum.AVATAR_SPEAK_ENDED, () => {
+        if (connectGenRef.current !== myGen) return;
+        setVoiceStatus(ttsEnabledRef.current ? "ready" : "muted");
+      });
+
+      session.on(SessionEvent.SESSION_DISCONNECTED, () => {
+        if (connectGenRef.current !== myGen) return;
+        liveSessionRef.current = null;
+        setLiveConnecting(false);
+        setLiveStreamReady(false);
+        liveReadyRef.current = false;
+        setVoiceStatus(ttsEnabledRef.current ? "ready" : "muted");
+      });
+
+      liveSessionRef.current = session;
+      await session.start();
+
+      if (connectGenRef.current !== myGen) {
+        session.stop().catch(() => {});
+        return;
+      }
+
+      setLiveConnecting(false);
+    } catch {
+      if (connectGenRef.current !== myGen) return;
+      stopLiveSession();
+      setMicError(
+        "Could not connect live video avatar. Continuing in local mode."
+      );
+      setVoiceStatus(ttsEnabledRef.current ? "ready" : "muted");
+    }
   }
 
   function speakText(text: string) {
     if (!ttsEnabledRef.current) return;
+
+    // Prefer real-time WebRTC LiveAvatar lip-sync when connected
+    if (liveReadyRef.current && liveSessionRef.current) {
+      try {
+        liveSessionRef.current.repeat(text);
+        return;
+      } catch {
+        // Fall through to browser speechSynthesis if repeat fails
+      }
+    }
+
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
       setMicError("Audio playback (SpeechSynthesis) is not supported in this browser.");
       return;
@@ -338,14 +497,23 @@ export function ChatbotWidget({
   }
 
   function handleToggleTts() {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      setMicError("Audio playback (SpeechSynthesis) is not supported in this browser.");
-      return;
-    }
     setTtsEnabled((prev) => {
       const next = !prev;
+      ttsEnabledRef.current = next;
+      if (liveVideoRef.current) {
+        liveVideoRef.current.muted = !next;
+      }
       if (!next) {
-        window.speechSynthesis.cancel();
+        if (liveSessionRef.current && liveReadyRef.current) {
+          try {
+            liveSessionRef.current.interrupt();
+          } catch {
+            // ignore
+          }
+        }
+        if (typeof window !== "undefined" && "speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+        }
         if (!micActive) setVoiceStatus("muted");
       } else {
         setMicError(null);
@@ -376,13 +544,20 @@ export function ChatbotWidget({
       return;
     }
 
-    // Stop any previous recognition or TTS playback before acquiring mic
+    // Stop any previous recognition or active avatar/TTS speech before acquiring mic
     try {
       recognitionRef.current?.stop();
     } catch {
       // ignore
     }
     recognitionRef.current = null;
+    if (liveSessionRef.current && liveReadyRef.current) {
+      try {
+        liveSessionRef.current.interrupt();
+      } catch {
+        // ignore
+      }
+    }
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
@@ -570,13 +745,17 @@ export function ChatbotWidget({
   }
 
   const listboxId = "claaps-related-questions-listbox";
-  const statusLabel = micActive
-    ? "Listening..."
-    : voiceStatus === "speaking"
-      ? "Speaking..."
-      : callActive
-        ? "Live"
-        : "Standby";
+  const statusLabel = liveConnecting
+    ? "Connecting..."
+    : micActive
+      ? "Listening..."
+      : voiceStatus === "speaking"
+        ? "Speaking..."
+        : liveStreamReady
+          ? "Live HD"
+          : callActive
+            ? "Live"
+            : "Standby";
 
   return (
     <div className="pointer-events-none fixed bottom-4 right-4 z-50 flex flex-col items-end gap-3 sm:bottom-5 sm:right-5">
@@ -649,20 +828,14 @@ export function ChatbotWidget({
             <div className="shrink-0 bg-[#0D0A3B]">
               {stageExpanded ? (
                 <div className="relative aspect-video w-full overflow-hidden bg-[#09062D]">
-                  {/* Base layer: portrait or subtle gradient silhouette fallback */}
+                  {/* Base layer: clean portrait (no artificial CSS bounce) */}
                   {!portraitFailed ? (
                     /* eslint-disable-next-line @next/next/no-img-element */
                     <img
                       src={portraitSrc}
                       alt={`${agentName} presenter portrait`}
                       onError={() => setPortraitFailed(true)}
-                      className={`absolute inset-0 h-full w-full object-cover object-top transition-transform duration-300 ${
-                        voiceStatus === "speaking" && !prefersReducedMotion
-                          ? "claaps-presenter-talking"
-                          : micActive && !prefersReducedMotion
-                            ? "scale-[1.025]"
-                            : "scale-100"
-                      }`}
+                      className="absolute inset-0 h-full w-full object-cover object-top"
                     />
                   ) : (
                     <div className="absolute inset-0 flex flex-col items-center justify-center bg-[radial-gradient(ellipse_at_top,_rgba(56,48,163,0.6),_rgba(13,10,59,0.96)_72%)]">
@@ -698,15 +871,43 @@ export function ChatbotWidget({
                     <video
                       ref={speakingVideoRef}
                       src={speakingVideoSrc}
+                      preload="auto"
                       muted
                       loop
                       playsInline
                       onError={() => setSpeakingVideoFailed(true)}
                       className={`absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-500 ${
-                        voiceStatus === "speaking" ? "opacity-100" : "opacity-0"
+                        voiceStatus === "speaking" && !liveStreamReady
+                          ? "opacity-100"
+                          : "opacity-0"
                       }`}
                       aria-label={`${agentName} speaking video`}
                     />
+                  ) : null}
+
+                  {/* Real-time HeyGen LiveAvatar WebRTC stream */}
+                  <video
+                    ref={liveVideoRef}
+                    autoPlay
+                    playsInline
+                    muted={!ttsEnabled}
+                    className={`absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-500 ${
+                      liveStreamReady ? "opacity-100" : "pointer-events-none opacity-0"
+                    }`}
+                    aria-label={`${agentName} live interactive video`}
+                  />
+
+                  {/* Connecting overlay while establishing WebRTC session */}
+                  {liveConnecting ? (
+                    <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#09062D]/70 text-center backdrop-blur-sm">
+                      <span className="h-9 w-9 animate-spin rounded-full border-2 border-white/25 border-t-white motion-reduce:animate-none" />
+                      <p className="mt-2.5 text-xs font-bold text-white">
+                        Connecting to {agentName}
+                      </p>
+                      <p className="text-[10px] text-white/75">
+                        Starting live video &amp; lip-sync
+                      </p>
+                    </div>
                   ) : null}
 
                   {/* Subtle dark scrim so controls & waveform remain legible over portrait */}
