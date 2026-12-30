@@ -947,7 +947,7 @@ export function ChatbotWidget({
               duration: prefersReducedMotion ? 0 : 0.22,
               ease: [0.16, 1, 0.3, 1],
             }}
-            className="pointer-events-auto flex h-[480px] max-h-[calc(100dvh-10.25rem)] w-[calc(100vw-2rem)] max-w-[368px] flex-col overflow-hidden rounded-2xl bg-gradient-to-r from-[#E62E2D] via-[#5B1F68] to-[#0D0A3B] p-[1.5px] shadow-[0_24px_60px_-14px_rgba(13,10,59,0.48)]"
+            className="pointer-events-auto flex h-[calc(100dvh-var(--header-height)-4.75rem)] max-h-[760px] min-h-[380px] w-[calc(100vw-2rem)] max-w-[368px] flex-col overflow-hidden rounded-2xl bg-gradient-to-r from-[#E62E2D] via-[#5B1F68] to-[#0D0A3B] p-[1.5px] shadow-[0_24px_60px_-14px_rgba(13,10,59,0.48)] sm:h-[calc(100dvh-var(--header-height)-5.25rem)]"
           >
             <div className="flex h-full w-full flex-col overflow-hidden rounded-[14.5px] bg-gradient-to-r from-[#FEF2F2] via-white to-[#EEF2FF]">
             {/* 1. RED (LEFT) → BLUE (RIGHT) CLAAPS GRADIENT HEADER */}
@@ -1023,7 +1023,7 @@ export function ChatbotWidget({
                     "linear-gradient(100deg, rgba(230,46,45,0.85) 0%, rgba(158,30,74,0.84) 26%, rgba(27,20,100,0.92) 62%, rgba(13,10,59,0.96) 100%)",
                 }}
               >
-                <div className="relative mx-auto aspect-[16/9] w-[72%] max-w-[232px] overflow-hidden rounded-xl bg-[#1E1B24] shadow-md ring-1 ring-white/25">
+                <div className="relative mx-auto aspect-[16/9] w-[78%] max-w-[262px] overflow-hidden rounded-xl bg-[#1E1B24] shadow-md ring-1 ring-white/25">
                   {!portraitFailed ? (
                     <SandeshAvatarStage
                       isSpeaking={voiceStatus === "speaking"}
