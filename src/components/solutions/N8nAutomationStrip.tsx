@@ -1,12 +1,12 @@
 import {
   Bot,
-  Cloud,
+  Brain,
   Cpu,
   Database,
   MessageSquare,
   Play,
   Send,
-  Workflow,
+  Sparkles,
   Zap,
 } from "lucide-react";
 
@@ -95,19 +95,19 @@ const CONNECTORS: ConnectorSpec[] = [
 ];
 
 const NODES = [
-  { label: "Trigger", icon: Zap, left: "7.5%", top: "71.9%", accent: true },
-  { label: "AI Agent", icon: Bot, left: "15.4%", top: "50%", accent: false },
-  { label: "n8n Flow", icon: Workflow, left: "30.4%", top: "32.8%", accent: true },
-  { label: "Orchestrator", icon: Cloud, left: "50%", top: "15%", accent: false },
-  { label: "API & RAG", icon: Cpu, left: "69.6%", top: "32.8%", accent: false },
-  { label: "Execute", icon: Play, left: "83.75%", top: "50%", accent: true },
+  { label: "Event Trigger", icon: Zap, left: "7.5%", top: "71.9%", accent: true },
+  { label: "Intent", icon: Sparkles, left: "15.4%", top: "50%", accent: false },
+  { label: "AI Agent", icon: Bot, left: "30.4%", top: "32.8%", accent: true },
+  { label: "Reasoning", icon: Brain, left: "50%", top: "15%", accent: false },
+  { label: "Memory & RAG", icon: Database, left: "69.6%", top: "32.8%", accent: false },
+  { label: "Tool Action", icon: Play, left: "83.75%", top: "50%", accent: true },
   { label: "CRM", icon: MessageSquare, left: "94.2%", top: "25%", accent: false },
-  { label: "Docs", icon: Database, left: "94.2%", top: "50%", accent: false },
-  { label: "Ops", icon: Send, left: "94.2%", top: "75%", accent: false },
+  { label: "API", icon: Cpu, left: "94.2%", top: "50%", accent: false },
+  { label: "Alerts", icon: Send, left: "94.2%", top: "75%", accent: false },
 ];
 
 /**
- * Ambient, non-interactive n8n automation node-and-arrow backdrop blended
+ * Ambient, non-interactive AI Agent workflow node-and-arrow backdrop blended
  * directly into the dark navy AI Solutions hero background.
  */
 export function N8nAutomationStrip() {
