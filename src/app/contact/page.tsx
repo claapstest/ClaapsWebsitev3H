@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Clock, Globe, Mail, MapPin, Phone, ShieldCheck } from "lucide-react";
 import { solutions } from "@/content/solutions";
 import { ContactForm } from "@/components/contact/ContactForm";
+import { HeroAtmosphere } from "@/components/ui/HeroAtmosphere";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -14,16 +15,17 @@ export default function ContactPage() {
 
   return (
     <>
-      <section className="border-b border-line bg-white py-14 sm:py-18">
-        <div className="container-page max-w-3xl space-y-4">
-          <p className="section-eyebrow">
+      <section className="relative overflow-hidden bg-[#0D0A3B] py-14 text-white sm:py-18">
+        <HeroAtmosphere />
+        <div className="container-page relative z-10 max-w-3xl space-y-4">
+          <p className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-white backdrop-blur-md">
             <span className="h-1.5 w-1.5 rounded-full bg-brand-accent" />
             Contact Us
           </p>
-          <h1 className="text-4xl font-extrabold tracking-tight text-brand-primary sm:text-5xl">
+          <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
             Let&apos;s discuss your next workflow or AI initiative
           </h1>
-          <p className="section-copy">
+          <p className="text-base leading-relaxed text-white/85 sm:text-lg">
             Share a short overview of what you want to automate, modernize, or
             evaluate. We will respond with practical thoughts and next steps.
           </p>

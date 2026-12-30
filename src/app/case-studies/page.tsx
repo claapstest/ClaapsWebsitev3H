@@ -4,6 +4,7 @@ import { ArrowRight, Clock, Info } from "lucide-react";
 import { caseStudies } from "@/content/capabilities";
 import { getSolutionBySlug } from "@/content/solutions";
 import { Badge } from "@/components/ui/Badge";
+import { HeroAtmosphere } from "@/components/ui/HeroAtmosphere";
 import { CtaBand } from "@/components/home/CtaBand";
 
 export const metadata: Metadata = {
@@ -15,22 +16,23 @@ export const metadata: Metadata = {
 export default function CaseStudiesPage() {
   return (
     <>
-      <section className="border-b border-line bg-white py-14 sm:py-16">
-        <div className="container-page max-w-3xl space-y-4">
-          <p className="section-eyebrow">
+      <section className="relative overflow-hidden bg-[#0D0A3B] py-14 text-white sm:py-16">
+        <HeroAtmosphere />
+        <div className="container-page relative z-10 max-w-3xl space-y-4">
+          <p className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-white backdrop-blur-md">
             <span className="h-1.5 w-1.5 rounded-full bg-brand-accent" />
             Case Studies
           </p>
-          <h1 className="text-4xl font-extrabold tracking-tight text-brand-primary sm:text-5xl">
+          <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
             Focused implementations with measurable targets
           </h1>
-          <p className="section-copy">
+          <p className="text-base leading-relaxed text-white/85 sm:text-lg">
             Representative scenarios illustrating how structured automation,
             knowledge search, and forecasting translate into saved time and fewer
             operational errors.
           </p>
-          <div className="flex items-start gap-2.5 rounded-control border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs leading-relaxed text-amber-900 sm:text-sm">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+          <div className="flex items-start gap-2.5 rounded-control border border-amber-300/35 bg-amber-400/15 px-4 py-3 text-xs leading-relaxed text-amber-100 backdrop-blur-sm sm:text-sm">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
             <span>
               <strong>Illustrative / Draft Notice:</strong> Case studies below are
               sample scenarios demonstrating solution patterns. Replace with
