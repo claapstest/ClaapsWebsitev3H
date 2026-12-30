@@ -97,6 +97,8 @@ const EXPRESSION_FRAMES: Record<ExpressionKey, string> = {
   speak1: "/images/agent-speaking-1.jpg",
   speak2: "/images/agent-speaking-2.jpg",
   speak3: "/images/agent-speaking-3.jpg",
+  speak4: "/images/agent-speaking-4.jpg",
+  speak5: "/images/agent-speaking-5.jpg",
   blink: "/images/agent-blink.jpg",
 };
 
@@ -232,19 +234,22 @@ function pickIndianMaleVoice(): {
 function chooseExpressionForWord(word: string, step: number): ExpressionKey {
   const clean = word.toLowerCase().replace(/[^a-z]/g, "");
   if (!clean) {
-    const cycle: ExpressionKey[] = ["speak1", "speak2", "speak3", "speak1"];
+    const cycle: ExpressionKey[] = ["speak1", "speak2", "speak3", "speak4", "speak5"];
     return cycle[step % cycle.length];
   }
   if (/oo|ou|ow|oh|[ouw]/.test(clean.slice(0, 3))) {
     return "speak3";
   }
+  if (/ee|ss|sh|ch|th|z/.test(clean.slice(0, 3))) {
+    return "speak4";
+  }
   if (/[a]/.test(clean.slice(0, 3))) {
-    return "speak2";
+    return step % 2 === 0 ? "speak2" : "speak5";
   }
   if (/e|i|y|s|t/.test(clean.slice(0, 3))) {
     return "speak1";
   }
-  const fallback: ExpressionKey[] = ["speak1", "speak2", "speak3"];
+  const fallback: ExpressionKey[] = ["speak1", "speak2", "speak3", "speak4", "speak5"];
   return fallback[step % fallback.length];
 }
 
@@ -450,15 +455,25 @@ export function ChatbotWidget({
     setVoiceStatus("speaking");
 
     const wordCount = Math.max(1, text.trim().split(/\s+/).length);
-    const estDurationMs = Math.max(1800, Math.min(20000, wordCount * 390));
+    const estDurationMs = Math.max(2200, wordCount * 460);
+    const maxDeadline = Date.now() + estDurationMs + 8000;
 
-    // Safety fallback if a browser skips onend (prevents getting stuck speaking)
-    speakFallbackTimerRef.current = window.setTimeout(() => {
-      if (speechIdRef.current !== myId) return;
-      clearSpeechTimers();
-      queuedPhonemeRef.current = null;
-      setVoiceStatus("ready");
-    }, estDurationMs + 1200);
+    // Poll until speech actually stops — never cut expressions short mid-sentence
+    const scheduleSpeechCheck = (delayMs: number) => {
+      speakFallbackTimerRef.current = window.setTimeout(() => {
+        if (speechIdRef.current !== myId) return;
+        const synth = window.speechSynthesis;
+        if ((synth.speaking || synth.pending) && Date.now() < maxDeadline) {
+          scheduleSpeechCheck(400);
+          return;
+        }
+        clearSpeechTimers();
+        queuedPhonemeRef.current = null;
+        setVoiceStatus("ready");
+      }, delayMs);
+    };
+
+    scheduleSpeechCheck(estDurationMs);
 
     try {
       window.speechSynthesis.cancel();
@@ -501,7 +516,17 @@ export function ChatbotWidget({
         };
 
         utterance.onend = finish;
-        utterance.onerror = finish;
+        utterance.onerror = (event) => {
+          if (speechIdRef.current !== myId) return;
+          // Ignore transient pause/resume artifacts while browser is still speaking
+          if (
+            event?.error === "interrupted" &&
+            (window.speechSynthesis.speaking || window.speechSynthesis.pending)
+          ) {
+            return;
+          }
+          finish();
+        };
 
         window.speechSynthesis.speak(utterance);
 
@@ -514,7 +539,7 @@ export function ChatbotWidget({
           if (window.speechSynthesis.paused) {
             window.speechSynthesis.resume();
           }
-        }, 5000);
+        }, 4000);
       }, 45);
     } catch {
       clearSpeechTimers();
@@ -786,26 +811,38 @@ export function ChatbotWidget({
               duration: prefersReducedMotion ? 0 : 0.22,
               ease: [0.16, 1, 0.3, 1],
             }}
-            className="pointer-events-auto flex h-[600px] max-h-[calc(100dvh-5.5rem)] w-[calc(100vw-2rem)] max-w-[390px] flex-col overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_24px_60px_-14px_rgba(13,10,59,0.28)]"
+            className="pointer-events-auto flex h-[600px] max-h-[calc(100dvh-5.5rem)] w-[calc(100vw-2rem)] max-w-[390px] flex-col overflow-hidden rounded-2xl bg-gradient-to-br from-[#0D0A3B] via-[#1B1464] to-[#E62E2D]/85 p-[1.5px] shadow-[0_24px_60px_-14px_rgba(13,10,59,0.45)]"
           >
-            {/* 1. CLEAN LIGHT HEADER (Freshworks-style) */}
-            <header className="flex shrink-0 items-start justify-between gap-2 px-4 pb-3 pt-4">
+            <div className="flex h-full w-full flex-col overflow-hidden rounded-[14.5px] bg-gradient-to-b from-[#F1F4FB] via-white to-[#F8FAFC]">
+            {/* 1. CLAAPS GRADIENT HEADER */}
+            <header
+              className="relative flex shrink-0 items-center justify-between gap-2 overflow-hidden px-4 py-3 text-white"
+              style={{
+                background:
+                  "radial-gradient(ellipse 90% 110% at 95% 0%, rgba(230, 46, 45, 0.34), transparent 55%), linear-gradient(125deg, #0D0A3B 0%, #1B1464 58%, #2D248A 100%)",
+              }}
+            >
               <div className="min-w-0">
-                <p className="truncate text-[17px] font-bold leading-tight text-[#0F172A]">
-                  {agentName}
-                </p>
-                <p className="mt-0.5 truncate text-xs text-slate-500">
+                <div className="flex items-center gap-1.5">
+                  <p className="truncate text-[16px] font-bold leading-tight text-white">
+                    {agentName}
+                  </p>
+                  <span className="rounded-full bg-white/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white/95">
+                    AI
+                  </span>
+                </div>
+                <p className="mt-0.5 truncate text-[11px] text-white/75">
                   AI Assistant
                 </p>
               </div>
-              <div className="flex shrink-0 items-center gap-0.5 rounded-full border border-slate-200/80 bg-white p-0.5 shadow-sm">
+              <div className="flex shrink-0 items-center gap-0.5 rounded-full border border-white/20 bg-white/10 p-0.5 backdrop-blur-sm">
                 <button
                   type="button"
                   onClick={handleToggleAudio}
                   aria-pressed={audioEnabled}
                   aria-label={audioEnabled ? "Mute voice replies" : "Unmute voice replies"}
                   title={audioEnabled ? "Indian voice on" : "Voice muted"}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B1464]"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full text-white/85 transition-colors hover:bg-white/20 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 >
                   {audioEnabled ? (
                     <Volume2 className="h-3.5 w-3.5" />
@@ -819,7 +856,7 @@ export function ChatbotWidget({
                   aria-expanded={stageExpanded}
                   aria-label={stageExpanded ? "Minimize video" : "Expand video"}
                   title={stageExpanded ? "Minimize video" : "Expand video"}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B1464]"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full text-white/85 transition-colors hover:bg-white/20 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 >
                   {stageExpanded ? (
                     <Minimize2 className="h-3.5 w-3.5" />
@@ -834,17 +871,17 @@ export function ChatbotWidget({
                     toggleButtonRef.current?.focus();
                   }}
                   aria-label={`Close ${agentName}`}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-full text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B1464]"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full text-white/85 transition-colors hover:bg-white/20 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
             </header>
 
-            {/* 2. CLEAN VIDEO / EXPRESSION STAGE (No call toolbar covering face) */}
+            {/* 2. CLEAN VIDEO / EXPRESSION STAGE (Gradient transition into chat) */}
             {stageExpanded ? (
-              <div className="shrink-0 px-4">
-                <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#1E1B24]">
+              <div className="shrink-0 bg-gradient-to-b from-[#161052] via-[#1B1464]/15 to-transparent px-4 pb-1 pt-3">
+                <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#1E1B24] shadow-md ring-1 ring-[#1B1464]/20">
                   {!portraitFailed ? (
                     <SandeshAvatarStage
                       isSpeaking={voiceStatus === "speaking"}
@@ -903,10 +940,12 @@ export function ChatbotWidget({
                     type="button"
                     onClick={handleToggleMic}
                     aria-pressed={micActive}
-                    className={`absolute bottom-3 left-1/2 inline-flex -translate-x-1/2 items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold text-white shadow-lg backdrop-blur-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                    className={`absolute bottom-3 left-1/2 inline-flex -translate-x-1/2 items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold text-white shadow-lg ring-1 ring-white/20 backdrop-blur-md transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
                       micActive
-                        ? "bg-[#E62E2D]/95 hover:bg-[#c4201f]"
-                        : "bg-[#111827]/85 hover:bg-[#111827]"
+                        ? "bg-gradient-to-r from-[#E62E2D] to-[#c4201f]"
+                        : voiceStatus === "speaking"
+                          ? "bg-gradient-to-r from-[#0D0A3B]/90 via-[#1B1464]/90 to-[#2D248A]/90"
+                          : "bg-gradient-to-r from-[#0D0A3B]/88 to-[#1B1464]/88 hover:from-[#1B1464] hover:to-[#2D248A]"
                     }`}
                   >
                     {micActive ? (
@@ -943,8 +982,8 @@ export function ChatbotWidget({
               </div>
             ) : (
               /* Compact floating pill when collapsed (matches Freshworks screenshot 3) */
-              <div className="flex shrink-0 justify-center px-4 pb-2">
-                <div className="inline-flex items-center gap-2.5 rounded-full border border-slate-200 bg-white py-1.5 pl-1.5 pr-4 shadow-sm">
+              <div className="flex shrink-0 justify-center bg-gradient-to-b from-[#161052]/10 to-transparent px-4 pb-2 pt-3">
+                <div className="inline-flex items-center gap-2.5 rounded-full border border-[#1B1464]/20 bg-white py-1.5 pl-1.5 pr-4 shadow-sm">
                   <button
                     type="button"
                     onClick={() => setStageExpanded(true)}
@@ -1020,25 +1059,25 @@ export function ChatbotWidget({
                   >
                     {msg.role === "user" ? (
                       <div className="flex justify-end">
-                        <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-slate-100 px-3.5 py-2 text-sm leading-relaxed text-[#0F172A]">
+                        <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-gradient-to-br from-[#0D0A3B] via-[#1B1464] to-[#2D248A] px-3.5 py-2 text-sm leading-relaxed text-white shadow-sm">
                           <p>{msg.text}</p>
                           {msg.redacted ? (
-                            <p className="mt-1 inline-flex items-center gap-1 text-[10px] font-medium text-slate-500">
-                              <ShieldAlert className="h-3 w-3 shrink-0 text-[#E62E2D]" />
+                            <p className="mt-1 inline-flex items-center gap-1 text-[10px] font-medium text-white/85">
+                              <ShieldAlert className="h-3 w-3 shrink-0 text-[#FF6B6A]" />
                               Sensitive details masked locally
                             </p>
                           ) : null}
                         </div>
                       </div>
                     ) : (
-                      <div className="space-y-2.5 text-sm leading-relaxed text-[#1E293B]">
+                      <div className="space-y-2.5 text-sm leading-relaxed text-[#0F172A]">
                         <p>{msg.text}</p>
 
                         {msg.isWelcome ? (
                           <Link
                             href="/contact"
                             onClick={() => setOpen(false)}
-                            className="flex w-full items-center justify-center rounded-lg bg-[#111827] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1B1464]"
+                            className="flex w-full items-center justify-center rounded-lg bg-gradient-to-r from-[#E62E2D] to-[#c4201f] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:from-[#c4201f] hover:to-[#a81817]"
                           >
                             Book a demo
                           </Link>
@@ -1049,7 +1088,7 @@ export function ChatbotWidget({
                               <Link
                                 href="/contact"
                                 onClick={() => setOpen(false)}
-                                className="inline-flex items-center rounded-lg bg-[#111827] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#1B1464]"
+                                className="inline-flex items-center rounded-lg bg-gradient-to-r from-[#E62E2D] to-[#c4201f] px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-all hover:from-[#c4201f] hover:to-[#a81817]"
                               >
                                 Book a demo
                               </Link>
@@ -1078,7 +1117,7 @@ export function ChatbotWidget({
                             key={`${msg.id}-${rel.id}`}
                             type="button"
                             onClick={() => askFaq(rel)}
-                            className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-left text-[11px] font-medium text-slate-700 transition-colors hover:border-[#1B1464] hover:text-[#1B1464]"
+                            className="rounded-full border border-[#1B1464]/15 bg-white px-2.5 py-1 text-left text-[11px] font-medium text-[#1B1464] transition-colors hover:border-[#E62E2D]/60 hover:bg-[#FEF2F2] hover:text-[#E62E2D]"
                           >
                             {rel.question}
                           </button>
@@ -1106,8 +1145,8 @@ export function ChatbotWidget({
               <div ref={endRef} />
             </div>
 
-            {/* 4. CLEAN COMPOSER (Matches Freshworks Screenshots 2 & 3) */}
-            <div className="shrink-0 bg-white px-4 pb-3 pt-1">
+            {/* 4. CLEAN COMPOSER (CLAAPS gradient accent) */}
+            <div className="shrink-0 border-t border-[#1B1464]/10 bg-white/95 px-4 pb-3 pt-2.5 backdrop-blur-sm">
               {showTypingMatches ? (
                 <div className="mb-2 rounded-xl border border-slate-200 bg-slate-50 p-1.5">
                   <ul
@@ -1222,9 +1261,9 @@ export function ChatbotWidget({
                 <button
                   type="submit"
                   aria-label="Send message"
-                  className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B1464] ${
+                  className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B1464] ${
                     input.trim().length > 0
-                      ? "bg-[#111827] text-white hover:bg-[#1B1464]"
+                      ? "bg-gradient-to-r from-[#0D0A3B] to-[#E62E2D] text-white shadow-sm hover:opacity-95"
                       : "bg-slate-100 text-slate-400 hover:bg-slate-200 hover:text-slate-600"
                   }`}
                 >
@@ -1236,11 +1275,12 @@ export function ChatbotWidget({
                 $0 local mode &bull; Indian male voice &bull; PII masked locally
               </p>
             </div>
+            </div>
           </motion.section>
         ) : null}
       </AnimatePresence>
 
-      {/* Minimized Launcher Pill — Waveform Corner Dock with circular CLAAPS logo */}
+      {/* Minimized Launcher Pill / Icon-Only Circular X Close Button */}
       <motion.button
         ref={toggleButtonRef}
         type="button"
@@ -1249,24 +1289,23 @@ export function ChatbotWidget({
           prefersReducedMotion ? false : { opacity: 0, y: 12, scale: 0.95 }
         }
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        whileHover={prefersReducedMotion ? undefined : { y: -2, scale: 1.015 }}
-        whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
+        whileHover={prefersReducedMotion ? undefined : { y: -2, scale: 1.03 }}
+        whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
         transition={{
           duration: prefersReducedMotion ? 0 : 0.24,
           ease: [0.16, 1, 0.3, 1],
         }}
-        className="group pointer-events-auto inline-flex items-center gap-2.5 rounded-2xl bg-[#0D0A3B] px-3.5 py-2.5 text-left text-white shadow-[0_14px_34px_-8px_rgba(13,10,59,0.55)] ring-1 ring-white/15 transition-all hover:bg-[#140F52] hover:ring-[#E62E2D]/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E62E2D] focus-visible:ring-offset-2"
+        className={
+          open
+            ? "pointer-events-auto inline-flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-[#0D0A3B] via-[#1B1464] to-[#E62E2D] text-white shadow-[0_14px_34px_-8px_rgba(13,10,59,0.55)] ring-1 ring-white/25 transition-all hover:opacity-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E62E2D] focus-visible:ring-offset-2"
+            : "group pointer-events-auto inline-flex items-center gap-2.5 rounded-2xl bg-gradient-to-r from-[#0D0A3B] via-[#1B1464] to-[#2D248A] px-3.5 py-2.5 text-left text-white shadow-[0_14px_34px_-8px_rgba(13,10,59,0.55)] ring-1 ring-white/15 transition-all hover:ring-[#E62E2D]/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E62E2D] focus-visible:ring-offset-2"
+        }
         aria-expanded={open}
         aria-controls="claaps-chatbot-dialog"
         aria-label={open ? `Close ${agentName}` : `Open ${agentName}, AI Assistant`}
       >
         {open ? (
-          <>
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/10 transition-colors group-hover:bg-white/20">
-              <X className="h-4 w-4" />
-            </span>
-            <span className="text-sm font-semibold">Close</span>
-          </>
+          <X className="h-5 w-5" aria-hidden="true" />
         ) : (
           <>
             <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white p-1 shadow-sm ring-1 ring-white/25">
