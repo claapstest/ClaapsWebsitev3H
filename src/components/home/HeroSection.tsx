@@ -8,6 +8,7 @@ import {
   Workflow,
 } from "lucide-react";
 import { OperationsConsole } from "@/components/home/OperationsConsole";
+import { RibbonWaveHorizon } from "@/components/ui/RibbonWaveHorizon";
 
 const trustCapabilities = [
   {
@@ -61,6 +62,7 @@ export function HeroSection() {
           }}
           aria-hidden="true"
         />
+        <RibbonWaveHorizon />
 
         <div className="container-page relative z-10 flex flex-col items-center text-center">
           {/* Pill announcement badge — SSR visible immediately */}

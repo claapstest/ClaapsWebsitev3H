@@ -18,7 +18,7 @@ export default function AiSolutionsPage() {
   return (
     <>
       <section className="relative overflow-hidden bg-[#0D0A3B] pb-32 pt-20 text-white sm:pb-40 sm:pt-24 lg:pb-44 lg:pt-24">
-        <HeroAtmosphere />
+        <HeroAtmosphere withWave={false} />
         <N8nAutomationStrip />
         <div className="container-page relative z-10 flex flex-col items-center text-center">
           <div className="max-w-3xl space-y-4">

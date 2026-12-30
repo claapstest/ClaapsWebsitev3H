@@ -1,7 +1,13 @@
+import { RibbonWaveHorizon } from "@/components/ui/RibbonWaveHorizon";
+
+interface HeroAtmosphereProps {
+  withWave?: boolean;
+}
+
 /**
  * Shared deep-navy/indigo gradient mesh and subtle grid overlay matching the Home hero.
  */
-export function HeroAtmosphere() {
+export function HeroAtmosphere({ withWave = true }: HeroAtmosphereProps) {
   return (
     <>
       <div
@@ -23,6 +29,7 @@ export function HeroAtmosphere() {
         }}
         aria-hidden="true"
       />
+      {withWave ? <RibbonWaveHorizon /> : null}
     </>
   );
 }
