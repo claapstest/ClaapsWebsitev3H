@@ -750,7 +750,7 @@ export function ChatbotWidget({
       : {
           id: `b-${Date.now() + 1}`,
           role: "bot",
-          text: "I couldn’t find an exact match in our local FAQ yet. You can book a demo or send a quick note on our Contact page.",
+          text: "I don’t have that detail in the CLAAPS website knowledge base yet. You can book a demo or email info@claaps.com through our Contact page.",
           href: "/contact",
           linkLabel: "Contact our team",
           showDemoAction: true,
@@ -814,15 +814,15 @@ export function ChatbotWidget({
               duration: prefersReducedMotion ? 0 : 0.22,
               ease: [0.16, 1, 0.3, 1],
             }}
-            className="pointer-events-auto flex h-[600px] max-h-[calc(100dvh-5.5rem)] w-[calc(100vw-2rem)] max-w-[390px] flex-col overflow-hidden rounded-2xl bg-gradient-to-br from-[#1B1464] via-[#4C1D95]/80 to-[#E62E2D] p-[1.5px] shadow-[0_24px_60px_-14px_rgba(13,10,59,0.48)]"
+            className="pointer-events-auto flex h-[600px] max-h-[calc(100dvh-5.5rem)] w-[calc(100vw-2rem)] max-w-[390px] flex-col overflow-hidden rounded-2xl bg-gradient-to-r from-[#E62E2D] via-[#5B1F68] to-[#0D0A3B] p-[1.5px] shadow-[0_24px_60px_-14px_rgba(13,10,59,0.48)]"
           >
-            <div className="flex h-full w-full flex-col overflow-hidden rounded-[14.5px] bg-gradient-to-br from-[#EEF2FF] via-white to-[#FEF2F2]">
-            {/* 1. RED-BLUE CLAAPS GRADIENT HEADER */}
+            <div className="flex h-full w-full flex-col overflow-hidden rounded-[14.5px] bg-gradient-to-r from-[#FEF2F2] via-white to-[#EEF2FF]">
+            {/* 1. RED (LEFT) → BLUE (RIGHT) CLAAPS GRADIENT HEADER */}
             <header
               className="relative flex shrink-0 items-center justify-between gap-2 overflow-hidden px-4 py-2.5 text-white"
               style={{
                 background:
-                  "linear-gradient(115deg, #0D0A3B 0%, #1B1464 52%, #E62E2D 100%)",
+                  "linear-gradient(100deg, #E62E2D 0%, #9E1E4A 28%, #1B1464 62%, #0D0A3B 100%)",
               }}
             >
               <div className="min-w-0">
@@ -887,7 +887,7 @@ export function ChatbotWidget({
                 className="shrink-0 px-4 pb-2.5 pt-2.5"
                 style={{
                   background:
-                    "linear-gradient(115deg, rgba(13,10,59,0.92) 0%, rgba(27,20,100,0.85) 55%, rgba(230,46,45,0.72) 100%)",
+                    "linear-gradient(100deg, rgba(230,46,45,0.85) 0%, rgba(158,30,74,0.84) 26%, rgba(27,20,100,0.92) 62%, rgba(13,10,59,0.96) 100%)",
                 }}
               >
                 <div className="relative mx-auto aspect-[16/9] w-[82%] max-w-[290px] overflow-hidden rounded-xl bg-[#1E1B24] shadow-md ring-1 ring-white/25">
@@ -944,17 +944,15 @@ export function ChatbotWidget({
                     />
                   ) : null}
 
-                  {/* Single sleek Freshworks-style bottom pill */}
+                  {/* Single sleek Freshworks-style bottom pill (solid blue, same color on hover) */}
                   <button
                     type="button"
                     onClick={handleToggleMic}
                     aria-pressed={micActive}
-                    className={`absolute bottom-3 left-1/2 inline-flex -translate-x-1/2 items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold text-white shadow-lg ring-1 ring-white/20 backdrop-blur-md transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                    className={`absolute bottom-3 left-1/2 inline-flex -translate-x-1/2 items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold text-white shadow-lg ring-1 ring-white/25 transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
                       micActive
-                        ? "bg-gradient-to-r from-[#E62E2D] to-[#c4201f]"
-                        : voiceStatus === "speaking"
-                          ? "bg-gradient-to-r from-[#0D0A3B]/90 via-[#1B1464]/90 to-[#2D248A]/90"
-                          : "bg-gradient-to-r from-[#0D0A3B]/88 to-[#1B1464]/88 hover:from-[#1B1464] hover:to-[#2D248A]"
+                        ? "bg-[#E62E2D] hover:bg-[#E62E2D] active:bg-[#E62E2D]"
+                        : "bg-[#1B1464] hover:bg-[#1B1464] active:bg-[#1B1464]"
                     }`}
                   >
                     {micActive ? (
@@ -991,7 +989,7 @@ export function ChatbotWidget({
               </div>
             ) : (
               /* Compact floating pill when collapsed (matches Freshworks screenshot 3) */
-              <div className="flex shrink-0 justify-center bg-gradient-to-b from-[#161052]/10 to-transparent px-4 pb-2 pt-3">
+              <div className="flex shrink-0 justify-center bg-gradient-to-r from-[#FEF2F2]/70 via-transparent to-[#EEF2FF]/70 px-4 pb-2 pt-3">
                 <div className="inline-flex items-center gap-2.5 rounded-full border border-[#1B1464]/20 bg-white py-1.5 pl-1.5 pr-4 shadow-sm">
                   <button
                     type="button"
@@ -1068,7 +1066,7 @@ export function ChatbotWidget({
                   >
                     {msg.role === "user" ? (
                       <div className="flex justify-end">
-                        <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-gradient-to-r from-[#1B1464] to-[#E62E2D] px-3.5 py-2 text-sm leading-relaxed text-white shadow-sm">
+                        <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-gradient-to-r from-[#E62E2D] to-[#1B1464] px-3.5 py-2 text-sm leading-relaxed text-white shadow-sm">
                           <p>{msg.text}</p>
                           {msg.redacted ? (
                             <p className="mt-1 inline-flex items-center gap-1 text-[10px] font-medium text-white/85">
@@ -1257,7 +1255,7 @@ export function ChatbotWidget({
                   aria-label="Send message"
                   className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B1464] ${
                     input.trim().length > 0
-                      ? "bg-gradient-to-r from-[#0D0A3B] to-[#E62E2D] text-white shadow-sm hover:opacity-95"
+                      ? "bg-gradient-to-r from-[#E62E2D] to-[#1B1464] text-white shadow-sm hover:opacity-95"
                       : "bg-slate-100 text-slate-400 hover:bg-slate-200 hover:text-slate-600"
                   }`}
                 >
@@ -1291,7 +1289,7 @@ export function ChatbotWidget({
         }}
         className={
           open
-            ? "pointer-events-auto inline-flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-[#0D0A3B] via-[#1B1464] to-[#E62E2D] text-white shadow-[0_14px_34px_-8px_rgba(13,10,59,0.55)] ring-1 ring-white/25 transition-all hover:opacity-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E62E2D] focus-visible:ring-offset-2"
+            ? "pointer-events-auto inline-flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-r from-[#E62E2D] via-[#1B1464] to-[#0D0A3B] text-white shadow-[0_14px_34px_-8px_rgba(13,10,59,0.55)] ring-1 ring-white/25 transition-all hover:opacity-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E62E2D] focus-visible:ring-offset-2"
             : "group pointer-events-auto inline-flex items-center gap-2.5 rounded-2xl bg-gradient-to-r from-[#0D0A3B] via-[#1B1464] to-[#2D248A] px-3.5 py-2.5 text-left text-white shadow-[0_14px_34px_-8px_rgba(13,10,59,0.55)] ring-1 ring-white/15 transition-all hover:ring-[#E62E2D]/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E62E2D] focus-visible:ring-offset-2"
         }
         aria-expanded={open}

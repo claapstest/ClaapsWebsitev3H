@@ -1,84 +1,7 @@
+import { buildSiteKnowledgeBase } from "@/content/siteKnowledgeBase";
 import type { ChatbotFaqItem } from "@/types/solution";
 
-export const chatbotFaqs: ChatbotFaqItem[] = [
-  {
-    id: "ai-solutions-overview",
-    question: "Which AI solutions does CLAAPS offer?",
-    answer:
-      "CLAAPS Technology & Services builds solutions across five core categories: AI Calling / Voice Agents, AI Chatbots, RAG & Enterprise Knowledge Search, AI Workflow Automation, and Predictive Analytics—tailored for measurable business outcomes.",
-    category: "AI Solutions",
-    relatedIds: ["voice-agents-overview", "rag-knowledge-search", "workflow-automation-overview"],
-    keywords: ["solution", "ai", "offer", "service", "claaps", "what", "catalogue", "overview", "products"],
-    followUpHref: "/ai-solutions",
-    followUpLabel: "Explore AI Solutions",
-  },
-  {
-    id: "ai-solutions-timeline",
-    question: "How long does it take to deploy an AI solution?",
-    answer:
-      "We follow a 5-step delivery model (Discover → Design → Build → Integrate → Deploy & Improve). Most focused pilots take 3 to 6 weeks, with an inspectable prototype shared early in the build phase.",
-    category: "AI Solutions",
-    relatedIds: ["demo-request", "workflow-automation-overview", "ai-solutions-overview"],
-    keywords: ["time", "timeline", "long", "weeks", "deploy", "duration", "schedule", "delivery", "launch"],
-    followUpHref: "/capabilities",
-    followUpLabel: "See our capabilities",
-  },
-  {
-    id: "voice-agents-overview",
-    question: "What can AI Calling / Voice Agents handle?",
-    answer:
-      "Our Voice Agents automate routine inbound and outbound calls such as appointment confirmations, FAQ handling, structured intake, and lead qualification—with live call summaries, CRM logging, and seamless escalation to human staff.",
-    category: "Voice Agents",
-    relatedIds: ["ai-solutions-overview", "security-privacy-data", "demo-request"],
-    keywords: ["voice", "call", "calling", "phone", "inbound", "outbound", "appointment", "agent", "telephony"],
-    followUpHref: "/ai-solutions/ai-calling-voice-agents",
-    followUpLabel: "View Voice Agents",
-  },
-  {
-    id: "rag-knowledge-search",
-    question: "How does RAG & Enterprise Knowledge Search work?",
-    answer:
-      "RAG (Retrieval-Augmented Generation) indexes your approved SOPs, manuals, and internal documents so teams can ask questions in plain English and get accurate answers with inline source citations—while keeping strict access boundaries.",
-    category: "RAG & Knowledge Search",
-    relatedIds: ["security-privacy-data", "ai-solutions-overview", "demo-request"],
-    keywords: ["rag", "knowledge", "search", "document", "sop", "manual", "citation", "internal", "retrieval", "pdf"],
-    followUpHref: "/ai-solutions/rag-enterprise-knowledge-search",
-    followUpLabel: "View RAG Knowledge Search",
-  },
-  {
-    id: "workflow-automation-overview",
-    question: "Which processes fit AI Workflow Automation best?",
-    answer:
-      "High-volume, rule-heavy processes work best: invoice and PO extraction, email/ticket triage, vendor onboarding, approval routing, and scheduled KPI reporting across email, CRMs, spreadsheets, and internal APIs.",
-    category: "Workflow Automation",
-    relatedIds: ["ai-solutions-timeline", "ai-solutions-overview", "demo-request"],
-    keywords: ["workflow", "automation", "automate", "invoice", "ticket", "triage", "crm", "erp", "email", "document"],
-    followUpHref: "/ai-solutions/ai-workflow-automation",
-    followUpLabel: "View Workflow Automation",
-  },
-  {
-    id: "demo-request",
-    question: "How do I request a demo or scoped estimate?",
-    answer:
-      "Head to the Contact page and share a short overview of the workflow you want to improve. We will follow up to schedule a practical discovery session and outline a clear pilot scope.",
-    category: "Demo Requests",
-    relatedIds: ["ai-solutions-timeline", "security-privacy-data", "ai-solutions-overview"],
-    keywords: ["demo", "request", "book", "call", "contact", "quote", "estimate", "price", "pricing", "cost", "talk", "hire"],
-    followUpHref: "/contact",
-    followUpLabel: "Request a Demo",
-  },
-  {
-    id: "security-privacy-data",
-    question: "How does CLAAPS protect data security and privacy?",
-    answer:
-      "We apply defense-in-depth defaults: server-side Zod validation, HTTP security headers, PII redaction patterns, role-scoped access boundaries, zero hardcoded secrets, and full client ownership of source code and schemas.",
-    category: "Security & Privacy",
-    relatedIds: ["rag-knowledge-search", "voice-agents-overview", "demo-request"],
-    keywords: ["security", "privacy", "data", "safe", "pii", "gdpr", "compliance", "confidential", "lock-in", "secret", "redact"],
-    followUpHref: "/about",
-    followUpLabel: "Read our engineering principles",
-  },
-];
+export const chatbotFaqs: ChatbotFaqItem[] = buildSiteKnowledgeBase();
 
 export const chatbotSuggestedIds = [
   "ai-solutions-overview",
@@ -90,7 +13,313 @@ export const chatbotSuggestedIds = [
 ];
 
 export const chatbotGreeting =
-  "Hi! I’m the CLAAPS Assistant. Type to search related questions or click a suggestion below. (Local FAQ mode — zero paid API calls, PII masked automatically.)";
+  "Hi! I’m Sandesh, your CLAAPS AI Assistant. Ask anything about our website—AI solutions, capabilities, industries, case studies, delivery process, tech stack, security, or contact details.";
+
+const STOP_WORDS = new Set([
+  "a",
+  "an",
+  "the",
+  "is",
+  "are",
+  "was",
+  "were",
+  "be",
+  "been",
+  "am",
+  "of",
+  "to",
+  "in",
+  "for",
+  "and",
+  "or",
+  "with",
+  "on",
+  "at",
+  "by",
+  "from",
+  "as",
+  "it",
+  "its",
+  "this",
+  "that",
+  "these",
+  "those",
+  "me",
+  "my",
+  "you",
+  "your",
+  "yours",
+  "i",
+  "we",
+  "us",
+  "our",
+  "ours",
+  "can",
+  "could",
+  "do",
+  "does",
+  "did",
+  "will",
+  "would",
+  "should",
+  "have",
+  "has",
+  "had",
+  "please",
+  "tell",
+  "give",
+  "show",
+  "know",
+  "more",
+  "about",
+  "some",
+  "any",
+  "what",
+  "which",
+  "how",
+  "there",
+  "here",
+]);
+
+/**
+ * Maps common user phrasings & typos to canonical concepts present
+ * in the CLAAPS website knowledge base.
+ */
+const SYNONYM_GROUPS: string[][] = [
+  ["hello", "hi", "hey", "namaste", "greetings", "morning", "afternoon", "evening"],
+  ["thanks", "thank", "bye", "goodbye", "appreciate"],
+  ["address", "location", "located", "office", "headquarters", "hq", "texas", "katy", "where"],
+  ["email", "mail", "reach", "write", "inbox"],
+  ["phone", "telephone", "mobile", "hotline", "whatsapp", "dial"],
+  ["price", "pricing", "cost", "budget", "fee", "rate", "charge", "quote", "estimate", "retainer", "expensive", "cheap"],
+  ["timeline", "duration", "schedule", "weeks", "days", "long", "rollout", "launch", "fast", "quick"],
+  ["deliverable", "deliverables", "include", "included", "receive", "output", "artifacts"],
+  ["tech", "technology", "stack", "framework", "language", "tools", "ecosystem"],
+  ["healthcare", "hospital", "clinic", "patient", "medical", "pharma", "diagnostic", "diagnostics"],
+  ["finance", "banking", "bank", "fintech", "kyc", "accounting", "reconciliation", "audit"],
+  ["manufacturing", "factory", "plant", "shopfloor", "grn", "production"],
+  ["retail", "ecommerce", "commerce", "store", "shop", "sku", "inventory", "stockout", "replenishment"],
+  ["logistics", "shipping", "supply", "carrier", "waybill", "manifest", "customs", "freight"],
+  ["saas", "software", "onboarding", "ticket", "ticketing", "portal"],
+  ["voice", "calling", "inbound", "outbound", "telephony", "ivr", "appointment"],
+  ["chatbot", "chat", "assistant", "support", "bot", "messaging"],
+  ["rag", "knowledge", "search", "sop", "manual", "citation", "citations", "retrieval", "semantic"],
+  ["workflow", "automation", "automate", "triage", "routing", "approval", "orchestration"],
+  ["document", "invoice", "invoices", "pdf", "scan", "ocr", "extract", "extraction", "parsing", "contract"],
+  ["predictive", "analytics", "forecast", "forecasting", "churn", "anomaly", "kpi", "dashboard", "bi"],
+  ["security", "privacy", "safe", "secure", "pii", "redact", "redaction", "mask", "masking", "owasp", "rbac", "gdpr", "hipaa", "zod"],
+  ["ownership", "own", "lockin", "vendor", "contract", "handover", "code"],
+  ["client", "clients", "company", "companies", "logo", "logos", "worked", "brands", "partner", "partners"],
+  ["case", "study", "studies", "scenario", "scenarios", "example", "examples", "portfolio"],
+  ["draft", "illustrative", "tbd", "placeholder", "template", "sample"],
+  ["demo", "book", "consultation", "workshop", "discovery", "meeting"],
+];
+
+const SYNONYM_MAP = new Map<string, string[]>();
+for (const group of SYNONYM_GROUPS) {
+  for (const term of group) {
+    SYNONYM_MAP.set(term, group);
+  }
+}
+
+function stemLight(word: string): string {
+  if (word.length <= 3) return word;
+  if (word.endsWith("ies") && word.length > 4) return `${word.slice(0, -3)}y`;
+  if (word.endsWith("ing") && word.length > 5) return word.slice(0, -3);
+  if (word.endsWith("ed") && word.length > 4) return word.slice(0, -2);
+  if (word.endsWith("es") && word.length > 4) return word.slice(0, -2);
+  if (word.endsWith("s") && !word.endsWith("ss") && word.length > 3) {
+    return word.slice(0, -1);
+  }
+  return word;
+}
+
+function tokenize(text: string): string[] {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9@.\-/\s]/g, " ")
+    .split(/\s+/)
+    .map((t) => t.replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, ""))
+    .filter((t) => t.length >= 2 && !STOP_WORDS.has(t));
+}
+
+function expandTokens(tokens: string[]): { raw: string; expanded: Set<string> }[] {
+  return tokens.map((raw) => {
+    const stem = stemLight(raw);
+    const expanded = new Set<string>([raw, stem]);
+    const rawGroup = SYNONYM_MAP.get(raw);
+    const stemGroup = SYNONYM_MAP.get(stem);
+    if (rawGroup) {
+      for (const s of rawGroup) {
+        expanded.add(s);
+        expanded.add(stemLight(s));
+      }
+    }
+    if (stemGroup) {
+      for (const s of stemGroup) {
+        expanded.add(s);
+        expanded.add(stemLight(s));
+      }
+    }
+    return { raw, expanded };
+  });
+}
+
+function scoreEntry(item: ChatbotFaqItem, rawQuery: string): number {
+  const normalized = rawQuery.toLowerCase().trim();
+  if (!normalized) return 0;
+
+  const qLower = item.question.toLowerCase();
+  if (qLower === normalized) return 1000;
+
+  const catLower = item.category.toLowerCase();
+  const ansLower = item.answer.toLowerCase();
+  const kwLowerList = item.keywords.map((k) => k.toLowerCase());
+
+  const queryTokens = tokenize(normalized);
+  if (queryTokens.length === 0) return 0;
+
+  const expandedQuery = expandTokens(queryTokens);
+
+  const titleTokenSet = new Set(
+    tokenize(qLower).flatMap((t) => [t, stemLight(t)])
+  );
+  const kwTokenSet = new Set(
+    kwLowerList.flatMap((k) =>
+      tokenize(k).flatMap((t) => [t, stemLight(t)])
+    )
+  );
+  const bodyTokenSet = new Set(
+    tokenize(ansLower).flatMap((t) => [t, stemLight(t)])
+  );
+
+  let score = 0;
+
+  // Exact substring / phrase boosts
+  if (normalized.length >= 4 && qLower.includes(normalized)) score += 14;
+  if (normalized.length >= 4 && catLower.includes(normalized)) score += 6;
+  for (const kw of kwLowerList) {
+    if (kw.includes(" ") && normalized.includes(kw)) {
+      score += 11;
+    } else if (kw.length >= 5 && normalized === kw) {
+      score += 10;
+    }
+  }
+
+  let matchedTokenCount = 0;
+
+  for (const { raw, expanded } of expandedQuery) {
+    const rawStem = stemLight(raw);
+    let tokenBest = 0;
+
+    // Direct match beats synonym match
+    if (titleTokenSet.has(raw) || titleTokenSet.has(rawStem)) {
+      tokenBest = Math.max(tokenBest, 7);
+    }
+    if (kwTokenSet.has(raw) || kwTokenSet.has(rawStem)) {
+      tokenBest = Math.max(tokenBest, 6);
+    }
+    if (bodyTokenSet.has(raw) || bodyTokenSet.has(rawStem)) {
+      tokenBest = Math.max(tokenBest, 3);
+    }
+
+    // Synonym match fallback
+    if (tokenBest === 0) {
+      for (const alt of expanded) {
+        if (titleTokenSet.has(alt)) {
+          tokenBest = Math.max(tokenBest, 4.5);
+        }
+        if (kwTokenSet.has(alt)) {
+          tokenBest = Math.max(tokenBest, 4);
+        }
+        if (bodyTokenSet.has(alt)) {
+          tokenBest = Math.max(tokenBest, 1.5);
+        }
+      }
+    }
+
+    // Substring match for domain terms like "info@claaps.com" or "postgres"
+    if (tokenBest === 0 && raw.length >= 4) {
+      if (qLower.includes(raw) || kwLowerList.some((k) => k.includes(raw))) {
+        tokenBest = 3.5;
+      } else if (ansLower.includes(raw)) {
+        tokenBest = 1.5;
+      }
+    }
+
+    if (tokenBest > 0) matchedTokenCount += 1;
+    score += tokenBest;
+  }
+
+  // Reward high query coverage so multi-word specific questions hit specific answers
+  const coverage = matchedTokenCount / queryTokens.length;
+  score *= 0.65 + 0.35 * coverage;
+
+  // Specific sub-intent tie-breakers
+  const wantsDeliverables = /\b(deliverable|deliverables|timeline|week|weeks|duration|rollout|include|included)\b/.test(normalized);
+  const wantsApproach = /\b(approach|problem|challenge|solve)\b/.test(normalized) || /\bhow (does|do)\b.*\bwork(s)?\b/.test(normalized);
+
+  if (wantsDeliverables && item.id.endsWith("-deliverables")) score += 5;
+  if (wantsApproach && item.id.endsWith("-approach")) score += 4;
+  const industryBoosts: Record<string, RegExp> = {
+    "kb-ind-healthcare": /\b(hospital|hospitals|clinic|clinics|patient|patients|healthcare|pharma|diagnostic|diagnostics)\b/,
+    "kb-ind-finance-banking": /\b(finance|banking|bank|banks|fintech|kyc|accounting|reconciliation)\b/,
+    "kb-ind-manufacturing": /\b(manufacturing|factory|plant|shop-floor|grn)\b/,
+    "kb-ind-retail-ecommerce": /\b(retail|ecommerce|e-commerce|store|shop|sku|replenishment|stockout)\b/,
+    "kb-ind-logistics": /\b(logistics|shipping|supply chain|carrier|waybill|manifest|customs|freight)\b/,
+    "kb-ind-enterprise-saas": /\b(saas|enterprise it|onboarding)\b/,
+  };
+  if (industryBoosts[item.id]?.test(normalized)) {
+    score += 12;
+  }
+  if (item.id === "kb-case-studies-overview" && /\b(case stud(y|ies)|example projects?|portfolio)\b/.test(normalized) && !/\b(draft|illustrative|tbd|placeholder|template|accounts payable|invoice|sop|inventory)\b/.test(normalized)) {
+    score += 14;
+  }
+  if (item.id === "security-privacy-data" && /\b(pii|redact|redaction|mask|masking|privacy|security|owasp|rbac|gdpr|hipaa|safe|secure)\b/.test(normalized) && !/\b(console|tester|homepage|preview)\b/.test(normalized)) {
+    score += 8;
+  }
+  if (item.id === "kb-greeting-hello" && /^(hi|hello|hey|namaste|good morning|good afternoon|good evening)\b/.test(normalized) && queryTokens.length <= 3) {
+    score += 18;
+  }
+  if (item.id === "kb-greeting-thanks" && /\b(thanks|thank you|bye|goodbye)\b/.test(normalized) && queryTokens.length <= 4) {
+    score += 18;
+  }
+  if (item.id === "kb-contact-phone" && /\b(phone|telephone|mobile|dial|whatsapp|number)\b/.test(normalized)) {
+    score += 10;
+  }
+  if (item.id === "kb-contact-email-web" && /\b(email|e-mail|mail|website|url)\b/.test(normalized)) {
+    score += 10;
+  }
+  if (item.id === "kb-contact-location" && /\b(where|address|office|located|location|texas|katy|hq|headquarters)\b/.test(normalized)) {
+    score += 10;
+  }
+  if (item.id === "kb-pricing" && /\b(cost|price|pricing|how much|budget|fee|rate|retainer)\b/.test(normalized)) {
+    score += 10;
+  }
+  if (item.id === "kb-tech-stack" && /\b(tech stack|stack|technologies|framework|nextjs|react|typescript|tailwind|docker|python|postgres)\b/.test(normalized) && !item.id.startsWith("kb-cap-")) {
+    score += 6;
+  }
+  if (item.id === "kb-clients-list" && /\b(client|clients|companies|worked with|logos|brands|agilent|keysight|globalfoundries|cno|smiths|biogen|pearson|acwa|ocado|crown castle)\b/.test(normalized)) {
+    score += 10;
+  }
+  if (item.id === "kb-about-principles" && /\b(principle|principles|ownership|lock-in|lockin|own the code|source code)\b/.test(normalized)) {
+    score += 8;
+  }
+  if (item.id === "kb-agent-architecture" && /\b(architecture|diagram|prompt logic|validation & routing|business output)\b/.test(normalized)) {
+    score += 8;
+  }
+  if (item.id === "kb-draft-notice" && /\b(draft|illustrative|tbd|placeholder|template)\b/.test(normalized)) {
+    score += 8;
+  }
+  if (item.id === "kb-operations-console" && /\b(operations console|console|pii tester|redactpii)\b/.test(normalized)) {
+    score += 9;
+  }
+  if (item.id === "kb-zero-cost-architecture" && /\b(paid api|api key|zero cost|local mode|no cost|openai|llm)\b/.test(normalized)) {
+    score += 9;
+  }
+
+  return score;
+}
 
 export function getSuggestedFaqs(): ChatbotFaqItem[] {
   return chatbotSuggestedIds
@@ -105,62 +334,31 @@ export function getRelatedFaqsByIds(ids: string[]): ChatbotFaqItem[] {
 }
 
 export function filterRelatedFaqs(query: string, limit = 5): ChatbotFaqItem[] {
-  const q = query.trim().toLowerCase();
+  const q = query.trim();
   if (!q) return getSuggestedFaqs().slice(0, limit);
 
-  const tokens = q.split(/\s+/).filter(Boolean);
-
   return chatbotFaqs
-    .map((item) => {
-      const haystack = [
-        item.question,
-        item.category,
-        item.answer,
-        ...item.keywords,
-      ]
-        .join(" ")
-        .toLowerCase();
-
-      let score = 0;
-      if (item.question.toLowerCase().includes(q)) score += 6;
-      if (item.category.toLowerCase().includes(q)) score += 4;
-      for (const token of tokens) {
-        if (item.question.toLowerCase().includes(token)) score += 3;
-        if (item.keywords.some((kw) => kw.includes(token))) score += 2;
-        if (haystack.includes(token)) score += 1;
-      }
-      return { item, score };
-    })
-    .filter((entry) => entry.score > 0)
+    .map((item) => ({ item, score: scoreEntry(item, q) }))
+    .filter((entry) => entry.score >= 3)
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)
     .map((entry) => entry.item);
 }
 
 export function matchChatbotReply(input: string): ChatbotFaqItem | null {
-  const normalized = input.toLowerCase().trim();
+  const normalized = input.trim();
   if (!normalized) return null;
-
-  const exact = chatbotFaqs.find(
-    (item) => item.question.toLowerCase() === normalized
-  );
-  if (exact) return exact;
 
   let bestItem: ChatbotFaqItem | null = null;
   let bestScore = 0;
 
   for (const item of chatbotFaqs) {
-    let score = 0;
-    for (const kw of item.keywords) {
-      if (normalized.includes(kw)) {
-        score += kw.length >= 5 ? 3 : 2;
-      }
-    }
+    const score = scoreEntry(item, normalized);
     if (score > bestScore) {
       bestScore = score;
       bestItem = item;
     }
   }
 
-  return bestScore > 0 ? bestItem : null;
+  return bestScore >= 3.5 ? bestItem : null;
 }
