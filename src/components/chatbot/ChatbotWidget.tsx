@@ -504,13 +504,21 @@ export function ChatbotWidget({
     }
   }
 
+  function toShortSpokenOverview(text: string): string {
+    const clean = text.replace(/\s+/g, " ").trim();
+    const firstSentence = clean.split(/(?<=[.!?])\s+/)[0] || clean;
+    if (firstSentence.length <= 145) return firstSentence;
+    return `${firstSentence.slice(0, 140).replace(/\s+\S*$/, "")}.`;
+  }
+
   function speakWithBrowserSynthesis(text: string, myId: number) {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
       setVoiceStatus("ready");
       return;
     }
 
-    const wordCount = Math.max(1, text.trim().split(/\s+/).length);
+    const spokenText = toShortSpokenOverview(text);
+    const wordCount = Math.max(1, spokenText.trim().split(/\s+/).length);
     const estDurationMs = Math.max(2200, wordCount * 460);
     const maxDeadline = Date.now() + estDurationMs + 8000;
 
@@ -536,7 +544,7 @@ export function ChatbotWidget({
       speakStartDelayRef.current = window.setTimeout(() => {
         if (speechIdRef.current !== myId) return;
 
-        const utterance = new SpeechSynthesisUtterance(text);
+        const utterance = new SpeechSynthesisUtterance(spokenText);
         const { voice, isMale } = pickIndianMaleVoice();
         if (voice) {
           utterance.voice = voice;
@@ -554,7 +562,7 @@ export function ChatbotWidget({
 
         utterance.onboundary = (event) => {
           if (speechIdRef.current !== myId || prefersReducedMotion) return;
-          const snippet = text.slice(event.charIndex, event.charIndex + 8);
+          const snippet = spokenText.slice(event.charIndex, event.charIndex + 8);
           speakStepRef.current += 1;
           queuedPhonemeRef.current = chooseExpressionForWord(
             snippet,
