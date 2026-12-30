@@ -53,6 +53,8 @@ interface ChatMessage {
   id: string;
   role: "bot" | "user";
   text: string;
+  streamingText?: string;
+  isStreaming?: boolean;
   href?: string;
   linkLabel?: string;
   showDemoAction?: boolean;
@@ -315,7 +317,11 @@ export function ChatbotWidget({
   const speakStartDelayRef = useRef<number | null>(null);
   const audioEnabledRef = useRef(audioEnabled);
   const endRef = useRef<HTMLDivElement>(null);
-  const latestBotRef = useRef<HTMLDivElement>(null);
+  const chatScrollRef = useRef<HTMLDivElement>(null);
+  const thinkingTimerRef = useRef<number | null>(null);
+  const streamRafRef = useRef<number | null>(null);
+  const scrollSettleRafRef = useRef<number | null>(null);
+  const userScrolledUpRef = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const toggleButtonRef = useRef<HTMLButtonElement>(null);
   const prefersReducedMotion = useReducedMotion();
@@ -344,15 +350,15 @@ export function ChatbotWidget({
 
   useEffect(() => {
     if (!open) return;
-    const lastMsg = messages[messages.length - 1];
+    const el = chatScrollRef.current;
+    if (!el) return;
+    // Let the 60fps streaming loop handle scrolling during active token stream
+    const hasStreaming = messages.some((m) => m.isStreaming);
+    if (hasStreaming) return;
+    if (userScrolledUpRef.current && !isTyping) return;
     const behavior = prefersReducedMotion ? "auto" : "smooth";
-    if (lastMsg?.role === "bot" && messages.length > 1 && latestBotRef.current) {
-      // Align to the TOP of the new bot reply so it stays visible while talking
-      latestBotRef.current.scrollIntoView({ behavior, block: "start" });
-    } else {
-      endRef.current?.scrollIntoView({ behavior, block: "nearest" });
-    }
-  }, [messages, isTyping, micActive, open, prefersReducedMotion]);
+    el.scrollTo({ top: el.scrollHeight, behavior });
+  }, [messages, isTyping, open, prefersReducedMotion]);
 
   useEffect(() => {
     const idleVid = idleVideoRef.current;
@@ -377,6 +383,7 @@ export function ChatbotWidget({
     if (open) {
       inputRef.current?.focus();
     } else {
+      clearStreamTimers(true);
       stopSpeechAndMic();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -405,10 +412,38 @@ export function ChatbotWidget({
 
   useEffect(() => {
     return () => {
+      clearStreamTimers(false);
       stopSpeechAndMic();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  function clearStreamTimers(snapMessages: boolean) {
+    if (thinkingTimerRef.current !== null) {
+      window.clearTimeout(thinkingTimerRef.current);
+      thinkingTimerRef.current = null;
+    }
+    if (streamRafRef.current !== null) {
+      window.cancelAnimationFrame(streamRafRef.current);
+      streamRafRef.current = null;
+    }
+    if (scrollSettleRafRef.current !== null) {
+      window.cancelAnimationFrame(scrollSettleRafRef.current);
+      scrollSettleRafRef.current = null;
+    }
+    if (snapMessages) {
+      setIsTyping(false);
+      setMessages((prev) =>
+        prev.some((m) => m.isStreaming)
+          ? prev.map((m) =>
+              m.isStreaming
+                ? { ...m, isStreaming: false, streamingText: undefined }
+                : m
+            )
+          : prev
+      );
+    }
+  }
 
   function clearSpeechTimers() {
     if (speakStartDelayRef.current !== null) {
@@ -692,14 +727,112 @@ export function ChatbotWidget({
     );
   }
 
+  function handleChatScroll() {
+    const el = chatScrollRef.current;
+    if (!el) return;
+    const distFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    userScrolledUpRef.current = distFromBottom > 48;
+  }
+
   function appendBotReply(botMsg: ChatMessage) {
+    clearStreamTimers(true);
+    userScrolledUpRef.current = false;
     setIsTyping(true);
-    const delay = prefersReducedMotion ? 0 : 200;
-    window.setTimeout(() => {
-      setMessages((prev) => [...prev, botMsg]);
+
+    const thinkDelay = prefersReducedMotion ? 0 : 480;
+    thinkingTimerRef.current = window.setTimeout(() => {
+      thinkingTimerRef.current = null;
       setIsTyping(false);
-      speakText(botMsg.text);
-    }, delay);
+
+      if (prefersReducedMotion) {
+        setMessages((prev) => [...prev, botMsg]);
+        speakText(botMsg.text);
+        return;
+      }
+
+      const fullText = botMsg.text;
+      // Smooth 60fps AI streaming cadence (~80 chars/sec, capped so long answers feel crisp)
+      const streamDurationMs = Math.min(
+        4200,
+        Math.max(750, (fullText.length / 80) * 1000)
+      );
+
+      setMessages((prev) => [
+        ...prev,
+        { ...botMsg, isStreaming: true, streamingText: "" },
+      ]);
+      speakText(fullText);
+
+      let startTime: number | null = null;
+      let lastLen = 0;
+
+      const step = (now: number) => {
+        if (startTime === null) startTime = now;
+        const progress = Math.min(1, (now - startTime) / streamDurationMs);
+        // Subtle ease-out curve starts brisk and finishes naturally
+        const eased = 1 - Math.pow(1 - progress, 1.35);
+        const nextLen = Math.min(
+          fullText.length,
+          Math.max(1, Math.round(eased * fullText.length))
+        );
+
+        if (nextLen !== lastLen) {
+          lastLen = nextLen;
+          const partial = fullText.slice(0, nextLen);
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === botMsg.id
+                ? { ...m, streamingText: partial, isStreaming: progress < 1 }
+                : m
+            )
+          );
+        }
+
+        // Synchronized 60fps eased auto-scroll following the live reply edge
+        const el = chatScrollRef.current;
+        if (el && !userScrolledUpRef.current) {
+          const target = Math.max(0, el.scrollHeight - el.clientHeight);
+          const diff = target - el.scrollTop;
+          if (diff > 0.5) {
+            el.scrollTop += diff < 1.5 ? diff : diff * 0.22;
+          }
+        }
+
+        if (progress < 1) {
+          streamRafRef.current = window.requestAnimationFrame(step);
+        } else {
+          streamRafRef.current = null;
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === botMsg.id
+                ? { ...m, isStreaming: false, streamingText: undefined }
+                : m
+            )
+          );
+
+          // Settle scroll smoothly over ~180ms once action links fade in
+          const settleStart = performance.now();
+          const settle = (t: number) => {
+            const sEl = chatScrollRef.current;
+            if (!sEl || userScrolledUpRef.current || t - settleStart > 320) {
+              scrollSettleRafRef.current = null;
+              return;
+            }
+            const target = Math.max(0, sEl.scrollHeight - sEl.clientHeight);
+            const diff = target - sEl.scrollTop;
+            if (diff > 0.5) {
+              sEl.scrollTop += diff < 1.5 ? diff : diff * 0.25;
+              scrollSettleRafRef.current = window.requestAnimationFrame(settle);
+            } else {
+              scrollSettleRafRef.current = null;
+            }
+          };
+          scrollSettleRafRef.current = window.requestAnimationFrame(settle);
+        }
+      };
+
+      streamRafRef.current = window.requestAnimationFrame(step);
+    }, thinkDelay);
   }
 
   function askFaq(faq: ChatbotFaqItem) {
@@ -814,12 +947,12 @@ export function ChatbotWidget({
               duration: prefersReducedMotion ? 0 : 0.22,
               ease: [0.16, 1, 0.3, 1],
             }}
-            className="pointer-events-auto flex h-[600px] max-h-[calc(100dvh-5.5rem)] w-[calc(100vw-2rem)] max-w-[390px] flex-col overflow-hidden rounded-2xl bg-gradient-to-r from-[#E62E2D] via-[#5B1F68] to-[#0D0A3B] p-[1.5px] shadow-[0_24px_60px_-14px_rgba(13,10,59,0.48)]"
+            className="pointer-events-auto flex h-[480px] max-h-[calc(100dvh-10.25rem)] w-[calc(100vw-2rem)] max-w-[368px] flex-col overflow-hidden rounded-2xl bg-gradient-to-r from-[#E62E2D] via-[#5B1F68] to-[#0D0A3B] p-[1.5px] shadow-[0_24px_60px_-14px_rgba(13,10,59,0.48)]"
           >
             <div className="flex h-full w-full flex-col overflow-hidden rounded-[14.5px] bg-gradient-to-r from-[#FEF2F2] via-white to-[#EEF2FF]">
             {/* 1. RED (LEFT) → BLUE (RIGHT) CLAAPS GRADIENT HEADER */}
             <header
-              className="relative flex shrink-0 items-center justify-between gap-2 overflow-hidden px-4 py-2.5 text-white"
+              className="relative flex shrink-0 items-center justify-between gap-2 overflow-hidden px-3.5 py-2 text-white"
               style={{
                 background:
                   "linear-gradient(100deg, #E62E2D 0%, #9E1E4A 28%, #1B1464 62%, #0D0A3B 100%)",
@@ -827,7 +960,7 @@ export function ChatbotWidget({
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <p className="truncate text-[16px] font-bold leading-tight text-white">
+                  <p className="truncate text-[15px] font-bold leading-tight text-white">
                     {agentName}
                   </p>
                   <span className="rounded-full bg-white/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white/95">
@@ -884,13 +1017,13 @@ export function ChatbotWidget({
             {/* 2. COMPACT VIDEO / EXPRESSION STAGE (Leaves room to read chat) */}
             {stageExpanded ? (
               <div
-                className="shrink-0 px-4 pb-2.5 pt-2.5"
+                className="shrink-0 px-3.5 pb-2 pt-2"
                 style={{
                   background:
                     "linear-gradient(100deg, rgba(230,46,45,0.85) 0%, rgba(158,30,74,0.84) 26%, rgba(27,20,100,0.92) 62%, rgba(13,10,59,0.96) 100%)",
                 }}
               >
-                <div className="relative mx-auto aspect-[16/9] w-[82%] max-w-[290px] overflow-hidden rounded-xl bg-[#1E1B24] shadow-md ring-1 ring-white/25">
+                <div className="relative mx-auto aspect-[16/9] w-[72%] max-w-[232px] overflow-hidden rounded-xl bg-[#1E1B24] shadow-md ring-1 ring-white/25">
                   {!portraitFailed ? (
                     <SandeshAvatarStage
                       isSpeaking={voiceStatus === "speaking"}
@@ -949,7 +1082,7 @@ export function ChatbotWidget({
                     type="button"
                     onClick={handleToggleMic}
                     aria-pressed={micActive}
-                    className={`absolute bottom-3 left-1/2 inline-flex -translate-x-1/2 items-center gap-2 rounded-full px-4 py-1.5 text-xs font-semibold text-white shadow-lg ring-1 ring-white/25 transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                    className={`absolute bottom-2 left-1/2 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-semibold text-white shadow-lg ring-1 ring-white/25 transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-white ${
                       micActive
                         ? "bg-[#E62E2D] hover:bg-[#E62E2D] active:bg-[#E62E2D]"
                         : "bg-[#1B1464] hover:bg-[#1B1464] active:bg-[#1B1464]"
@@ -1041,19 +1174,21 @@ export function ChatbotWidget({
               </div>
             ) : null}
 
-            {/* 3. CHAT THREAD (Red-blue soft gradient tint) */}
+            {/* 3. CHAT THREAD (Red-blue soft gradient tint + 60fps AI streaming) */}
             <div
-              className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3"
+              ref={chatScrollRef}
+              onScroll={handleChatScroll}
+              className="min-h-0 flex-1 space-y-2.5 overflow-y-auto px-3.5 py-2.5"
               aria-live="polite"
             >
-              {messages.map((msg, idx) => {
-                const isLatestBot =
-                  msg.role === "bot" && idx === messages.length - 1;
+              {messages.map((msg) => {
+                const shownText = msg.isStreaming
+                  ? msg.streamingText ?? ""
+                  : msg.text;
 
                 return (
                   <motion.div
                     key={msg.id}
-                    ref={isLatestBot ? latestBotRef : undefined}
                     initial={
                       prefersReducedMotion ? false : { opacity: 0, y: 6 }
                     }
@@ -1062,7 +1197,7 @@ export function ChatbotWidget({
                       duration: prefersReducedMotion ? 0 : 0.18,
                       ease: [0.16, 1, 0.3, 1],
                     }}
-                    className="scroll-mt-3 space-y-2"
+                    className="space-y-2"
                   >
                     {msg.role === "user" ? (
                       <div className="flex justify-end">
@@ -1077,10 +1212,18 @@ export function ChatbotWidget({
                         </div>
                       </div>
                     ) : (
-                      <div className="space-y-2.5 text-sm leading-relaxed text-[#0F172A]">
-                        <p>{msg.text}</p>
+                      <div className="space-y-2 text-[13.5px] leading-relaxed text-[#0F172A]">
+                        <p>
+                          {shownText}
+                          {msg.isStreaming ? (
+                            <span
+                              aria-hidden="true"
+                              className="ml-0.5 inline-block h-[14px] w-[2px] translate-y-[2px] rounded-full bg-gradient-to-b from-[#E62E2D] to-[#1B1464] animate-pulse"
+                            />
+                          ) : null}
+                        </p>
 
-                        {msg.isWelcome ? (
+                        {!msg.isStreaming && msg.isWelcome ? (
                           <Link
                             href="/contact"
                             onClick={() => setOpen(false)}
@@ -1088,9 +1231,19 @@ export function ChatbotWidget({
                           >
                             Book a demo
                           </Link>
-                        ) : msg.showDemoAction ||
-                          (msg.href && msg.linkLabel) ? (
-                          <div className="flex flex-wrap items-center gap-2">
+                        ) : !msg.isStreaming &&
+                          (msg.showDemoAction ||
+                            (msg.href && msg.linkLabel)) ? (
+                          <motion.div
+                            initial={
+                              prefersReducedMotion ? false : { opacity: 0, y: 4 }
+                            }
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{
+                              duration: prefersReducedMotion ? 0 : 0.2,
+                            }}
+                            className="flex flex-wrap items-center gap-2"
+                          >
                             {msg.showDemoAction ? (
                               <Link
                                 href="/contact"
@@ -1112,7 +1265,7 @@ export function ChatbotWidget({
                                 <ArrowRight className="h-3 w-3" />
                               </Link>
                             ) : null}
-                          </div>
+                          </motion.div>
                         ) : null}
                       </div>
                     )}
@@ -1121,16 +1274,17 @@ export function ChatbotWidget({
               })}
 
               {isTyping ? (
-                <div className="inline-flex items-center gap-1 py-1 text-xs text-slate-400">
-                  <span className="h-1.5 w-1.5 rounded-full bg-slate-400 animate-bounce motion-reduce:animate-none" />
+                <div className="inline-flex items-center gap-1.5 py-1 text-[11px] font-medium text-[#1B1464]/75">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#E62E2D] animate-bounce motion-reduce:animate-none" />
                   <span
-                    className="h-1.5 w-1.5 rounded-full bg-slate-400 animate-bounce motion-reduce:animate-none"
-                    style={{ animationDelay: "0.15s" }}
+                    className="h-1.5 w-1.5 rounded-full bg-[#7C1E58] animate-bounce motion-reduce:animate-none"
+                    style={{ animationDelay: "0.14s" }}
                   />
                   <span
-                    className="h-1.5 w-1.5 rounded-full bg-slate-400 animate-bounce motion-reduce:animate-none"
-                    style={{ animationDelay: "0.3s" }}
+                    className="h-1.5 w-1.5 rounded-full bg-[#1B1464] animate-bounce motion-reduce:animate-none"
+                    style={{ animationDelay: "0.28s" }}
                   />
+                  <span className="ml-0.5">Thinking...</span>
                 </div>
               ) : null}
 
@@ -1138,7 +1292,7 @@ export function ChatbotWidget({
             </div>
 
             {/* 4. CLEAN COMPOSER (CLAAPS gradient accent) */}
-            <div className="shrink-0 border-t border-[#1B1464]/10 bg-white/95 px-4 pb-3 pt-2.5 backdrop-blur-sm">
+            <div className="shrink-0 border-t border-[#1B1464]/10 bg-white/95 px-3.5 pb-2.5 pt-2 backdrop-blur-sm">
               {showTypingMatches ? (
                 <div className="mb-2 rounded-xl border border-slate-200 bg-slate-50 p-1.5">
                   <ul
