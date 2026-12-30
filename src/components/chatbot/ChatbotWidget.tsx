@@ -53,6 +53,7 @@ interface ChatMessage {
   id: string;
   role: "bot" | "user";
   text: string;
+  audioKey?: string;
   streamingText?: string;
   isStreaming?: boolean;
   href?: string;
@@ -300,6 +301,7 @@ export function ChatbotWidget({
     {
       id: "welcome",
       role: "bot",
+      audioKey: "welcome",
       text: `Hi! I’m ${agentName}, your CLAAPS AI Assistant. Ask about AI calling agents, chatbots, RAG knowledge search, workflow automation, or booking a demo.`,
       showDemoAction: true,
       isWelcome: true,
@@ -315,6 +317,11 @@ export function ChatbotWidget({
   const speakFallbackTimerRef = useRef<number | null>(null);
   const speakKeepAliveRef = useRef<number | null>(null);
   const speakStartDelayRef = useRef<number | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const analyserRef = useRef<AnalyserNode | null>(null);
+  const audioSourceConnectedRef = useRef(false);
+  const audioLipRafRef = useRef<number | null>(null);
   const audioEnabledRef = useRef(audioEnabled);
   const endRef = useRef<HTMLDivElement>(null);
   const chatScrollRef = useRef<HTMLDivElement>(null);
@@ -458,11 +465,30 @@ export function ChatbotWidget({
       window.clearInterval(speakKeepAliveRef.current);
       speakKeepAliveRef.current = null;
     }
+    if (audioLipRafRef.current !== null) {
+      window.cancelAnimationFrame(audioLipRafRef.current);
+      audioLipRafRef.current = null;
+    }
+  }
+
+  function stopAudioElement() {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.onplay = null;
+    audio.onended = null;
+    audio.onerror = null;
+    try {
+      audio.pause();
+      audio.currentTime = 0;
+    } catch {
+      // ignore
+    }
   }
 
   function stopSpeechAndMic() {
     speechIdRef.current += 1;
     clearSpeechTimers();
+    stopAudioElement();
     queuedPhonemeRef.current = null;
     setMicActive(false);
     setMicError(null);
@@ -478,25 +504,16 @@ export function ChatbotWidget({
     }
   }
 
-  function speakText(text: string) {
-    if (!audioEnabledRef.current) return;
+  function speakWithBrowserSynthesis(text: string, myId: number) {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+      setVoiceStatus("ready");
       return;
     }
-
-    const myId = speechIdRef.current + 1;
-    speechIdRef.current = myId;
-    clearSpeechTimers();
-    queuedPhonemeRef.current = null;
-
-    // Immediately activate speaking facial expressions so mouth moves right away
-    setVoiceStatus("speaking");
 
     const wordCount = Math.max(1, text.trim().split(/\s+/).length);
     const estDurationMs = Math.max(2200, wordCount * 460);
     const maxDeadline = Date.now() + estDurationMs + 8000;
 
-    // Poll until speech actually stops — never cut expressions short mid-sentence
     const scheduleSpeechCheck = (delayMs: number) => {
       speakFallbackTimerRef.current = window.setTimeout(() => {
         if (speechIdRef.current !== myId) return;
@@ -516,7 +533,6 @@ export function ChatbotWidget({
     try {
       window.speechSynthesis.cancel();
 
-      // Brief delay after cancel() avoids Chrome/Edge dropping onstart
       speakStartDelayRef.current = window.setTimeout(() => {
         if (speechIdRef.current !== myId) return;
 
@@ -556,7 +572,6 @@ export function ChatbotWidget({
         utterance.onend = finish;
         utterance.onerror = (event) => {
           if (speechIdRef.current !== myId) return;
-          // Ignore transient pause/resume artifacts while browser is still speaking
           if (
             event?.error === "interrupted" &&
             (window.speechSynthesis.speaking || window.speechSynthesis.pending)
@@ -568,7 +583,6 @@ export function ChatbotWidget({
 
         window.speechSynthesis.speak(utterance);
 
-        // Keep Chrome/Edge speechSynthesis from auto-pausing mid-paragraph
         speakKeepAliveRef.current = window.setInterval(() => {
           if (speechIdRef.current !== myId) {
             clearSpeechTimers();
@@ -586,6 +600,126 @@ export function ChatbotWidget({
     }
   }
 
+  function startAudioLipSync(myId: number) {
+    if (prefersReducedMotion) return;
+    const analyser = analyserRef.current;
+    if (!analyser) return;
+
+    const samples = new Uint8Array(analyser.fftSize);
+    let lastUpdate = 0;
+
+    const tick = (now: number) => {
+      if (speechIdRef.current !== myId) {
+        audioLipRafRef.current = null;
+        return;
+      }
+      if (now - lastUpdate >= 95) {
+        lastUpdate = now;
+        analyser.getByteTimeDomainData(samples);
+        let sumSq = 0;
+        for (let i = 0; i < samples.length; i += 1) {
+          const v = (samples[i] - 128) / 128;
+          sumSq += v * v;
+        }
+        const rms = Math.sqrt(sumSq / samples.length);
+        speakStepRef.current += 1;
+
+        if (rms < 0.022) {
+          queuedPhonemeRef.current = speakStepRef.current % 3 === 0 ? "smile" : "idle";
+        } else if (rms < 0.068) {
+          queuedPhonemeRef.current = speakStepRef.current % 2 === 0 ? "speak1" : "speak4";
+        } else {
+          const openFrames: ExpressionKey[] = ["speak2", "speak3", "speak5"];
+          queuedPhonemeRef.current = openFrames[speakStepRef.current % openFrames.length];
+        }
+      }
+      audioLipRafRef.current = window.requestAnimationFrame(tick);
+    };
+
+    audioLipRafRef.current = window.requestAnimationFrame(tick);
+  }
+
+  function speakText(text: string, audioKey?: string) {
+    if (!audioEnabledRef.current || typeof window === "undefined") return;
+
+    const myId = speechIdRef.current + 1;
+    speechIdRef.current = myId;
+    clearSpeechTimers();
+    stopAudioElement();
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    queuedPhonemeRef.current = null;
+
+    // Prefer studio-quality pre-generated Indian male neural voice (en-IN-PrabhatNeural)
+    if (audioKey) {
+      try {
+        if (!audioRef.current) {
+          const el = new Audio();
+          el.preload = "none";
+          audioRef.current = el;
+        }
+        const audio = audioRef.current;
+
+        if (!audioSourceConnectedRef.current && "AudioContext" in window) {
+          try {
+            const ctx = new window.AudioContext();
+            const analyser = ctx.createAnalyser();
+            analyser.fftSize = 256;
+            const source = ctx.createMediaElementSource(audio);
+            source.connect(analyser);
+            analyser.connect(ctx.destination);
+            audioCtxRef.current = ctx;
+            analyserRef.current = analyser;
+            audioSourceConnectedRef.current = true;
+          } catch {
+            // Audio still plays cleanly without waveform analyser
+          }
+        }
+
+        const finishAudio = () => {
+          if (speechIdRef.current !== myId) return;
+          clearSpeechTimers();
+          queuedPhonemeRef.current = null;
+          setVoiceStatus("ready");
+        };
+
+        audio.onplay = () => {
+          if (speechIdRef.current !== myId) return;
+          setVoiceStatus("speaking");
+          startAudioLipSync(myId);
+        };
+        audio.onended = finishAudio;
+        audio.onerror = () => {
+          if (speechIdRef.current !== myId) return;
+          // Missing/unplayable static clip: fall back cleanly to browser TTS
+          speakWithBrowserSynthesis(text, myId);
+        };
+
+        audio.src = `/audio/kb/${audioKey}.mp3`;
+        audio.load();
+        if (audioCtxRef.current?.state === "suspended") {
+          audioCtxRef.current.resume().catch(() => {});
+        }
+        setVoiceStatus("speaking");
+        audio.play().catch((err) => {
+          if (speechIdRef.current !== myId) return;
+          if (err && typeof err === "object" && "name" in err && err.name === "NotAllowedError") {
+            finishAudio();
+            return;
+          }
+          speakWithBrowserSynthesis(text, myId);
+        });
+        return;
+      } catch {
+        // Fall through to browser speech synthesis
+      }
+    }
+
+    setVoiceStatus("speaking");
+    speakWithBrowserSynthesis(text, myId);
+  }
+
   function handleToggleAudio() {
     setAudioEnabled((prev) => {
       const next = !prev;
@@ -593,6 +727,7 @@ export function ChatbotWidget({
       if (!next) {
         speechIdRef.current += 1;
         clearSpeechTimers();
+        stopAudioElement();
         queuedPhonemeRef.current = null;
         if (typeof window !== "undefined" && "speechSynthesis" in window) {
           window.speechSynthesis.cancel();
@@ -633,6 +768,7 @@ export function ChatbotWidget({
     recognitionRef.current = null;
     speechIdRef.current += 1;
     clearSpeechTimers();
+    stopAudioElement();
     queuedPhonemeRef.current = null;
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
@@ -746,7 +882,7 @@ export function ChatbotWidget({
 
       if (prefersReducedMotion) {
         setMessages((prev) => [...prev, botMsg]);
-        speakText(botMsg.text);
+        speakText(botMsg.text, botMsg.audioKey);
         return;
       }
 
@@ -761,7 +897,7 @@ export function ChatbotWidget({
         ...prev,
         { ...botMsg, isStreaming: true, streamingText: "" },
       ]);
-      speakText(fullText);
+      speakText(fullText, botMsg.audioKey);
 
       let startTime: number | null = null;
       let lastLen = 0;
@@ -845,6 +981,7 @@ export function ChatbotWidget({
       id: `b-${Date.now() + 1}`,
       role: "bot",
       text: faq.answer,
+      audioKey: faq.id,
       href: faq.followUpHref,
       linkLabel: faq.followUpLabel,
       showDemoAction: shouldOfferDemoButton(faq),
@@ -875,6 +1012,7 @@ export function ChatbotWidget({
           id: `b-${Date.now() + 1}`,
           role: "bot",
           text: match.answer,
+          audioKey: match.id,
           href: match.followUpHref,
           linkLabel: match.followUpLabel,
           showDemoAction: shouldOfferDemoButton(match),
@@ -884,6 +1022,7 @@ export function ChatbotWidget({
           id: `b-${Date.now() + 1}`,
           role: "bot",
           text: "I don’t have that detail in the CLAAPS website knowledge base yet. You can book a demo or email info@claaps.com through our Contact page.",
+          audioKey: "fallback",
           href: "/contact",
           linkLabel: "Contact our team",
           showDemoAction: true,
@@ -947,9 +1086,9 @@ export function ChatbotWidget({
               duration: prefersReducedMotion ? 0 : 0.22,
               ease: [0.16, 1, 0.3, 1],
             }}
-            className="pointer-events-auto flex h-[calc(100dvh-var(--header-height)-4.75rem)] max-h-[760px] min-h-[380px] w-[calc(100vw-2rem)] max-w-[368px] flex-col overflow-hidden rounded-2xl bg-gradient-to-r from-[#E62E2D] via-[#5B1F68] to-[#0D0A3B] p-[1.5px] shadow-[0_24px_60px_-14px_rgba(13,10,59,0.48)] sm:h-[calc(100dvh-var(--header-height)-5.25rem)]"
+            className="pointer-events-auto flex h-[calc(100dvh-var(--header-height)-4.75rem)] max-h-[760px] min-h-[380px] w-[calc(100vw-2rem)] max-w-[368px] flex-col overflow-hidden rounded-2xl bg-white shadow-[0_24px_60px_-14px_rgba(13,10,59,0.48)] ring-1 ring-[#1B1464]/15 sm:h-[calc(100dvh-var(--header-height)-5.25rem)]"
           >
-            <div className="flex h-full w-full flex-col overflow-hidden rounded-[14.5px] bg-gradient-to-r from-[#FEF2F2] via-white to-[#EEF2FF]">
+            <div className="flex h-full w-full flex-col overflow-hidden rounded-2xl bg-gradient-to-r from-[#FEF2F2] via-white to-[#EEF2FF]">
             {/* 1. RED (LEFT) → BLUE (RIGHT) CLAAPS GRADIENT HEADER */}
             <header
               className="relative flex shrink-0 items-center justify-between gap-2 overflow-hidden px-3.5 py-2 text-white"
@@ -1410,10 +1549,6 @@ export function ChatbotWidget({
                   <ArrowRight className="h-4 w-4" />
                 </button>
               </form>
-
-              <p className="mt-2 text-center text-[10px] leading-snug text-slate-500">
-                $0 local mode &bull; Indian male voice &bull; PII masked locally
-              </p>
             </div>
             </div>
           </motion.section>
