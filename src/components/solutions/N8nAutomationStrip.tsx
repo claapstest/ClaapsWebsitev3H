@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import {
   BookOpen,
   Brain,
@@ -103,24 +104,120 @@ const CONNECTORS: ConnectorSpec[] = [
   },
 ];
 
-const TOP_NODES = [
-  { label: "User Request", icon: User, left: "11.25%", accent: false },
-  { label: "Validation & Routing", icon: GitFork, left: "27.9%", accent: true },
-  { label: "Business Output", icon: TrendingUp, left: "87.1%", accent: false },
+interface NodeSpec {
+  label: string;
+  icon: typeof User;
+  left: string;
+  accent: boolean;
+  glowDuration: string;
+  glowDelay: string;
+}
+
+const TOP_NODES: NodeSpec[] = [
+  {
+    label: "User Request",
+    icon: User,
+    left: "11.25%",
+    accent: false,
+    glowDuration: "2.4s",
+    glowDelay: "0s",
+  },
+  {
+    label: "Validation & Routing",
+    icon: GitFork,
+    left: "27.9%",
+    accent: true,
+    glowDuration: "2.4s",
+    glowDelay: "0s",
+  },
+  {
+    label: "Business Output",
+    icon: TrendingUp,
+    left: "87.1%",
+    accent: false,
+    glowDuration: "3.0s",
+    glowDelay: "0.9s",
+  },
 ];
 
-const MIDDLE_NODES = [
-  { label: "Knowledge", icon: BookOpen, left: "20%", accent: false },
-  { label: "Prompt Logic", icon: Brain, left: "50%", accent: true },
-  { label: "API Calls", icon: Code2, left: "80%", accent: false },
+const MIDDLE_NODES: NodeSpec[] = [
+  {
+    label: "Knowledge",
+    icon: BookOpen,
+    left: "20%",
+    accent: false,
+    glowDuration: "3.8s",
+    glowDelay: "0.5s",
+  },
+  {
+    label: "Prompt Logic",
+    icon: Brain,
+    left: "50%",
+    accent: true,
+    glowDuration: "3.6s",
+    glowDelay: "1.0s",
+  },
+  {
+    label: "API Calls",
+    icon: Code2,
+    left: "80%",
+    accent: false,
+    glowDuration: "3.8s",
+    glowDelay: "1.4s",
+  },
 ];
 
-const BOTTOM_NODES = [
-  { label: "Webhooks", icon: Share2, left: "20%", accent: true },
-  { label: "Automation", icon: Workflow, left: "40%", accent: false },
-  { label: "APIs", icon: Globe, left: "60%", accent: false },
-  { label: "Database", icon: Database, left: "80%", accent: true },
+const BOTTOM_NODES: NodeSpec[] = [
+  {
+    label: "Webhooks",
+    icon: Share2,
+    left: "20%",
+    accent: true,
+    glowDuration: "2.2s",
+    glowDelay: "1.2s",
+  },
+  {
+    label: "Automation",
+    icon: Workflow,
+    left: "40%",
+    accent: false,
+    glowDuration: "2.4s",
+    glowDelay: "1.6s",
+  },
+  {
+    label: "APIs",
+    icon: Globe,
+    left: "60%",
+    accent: false,
+    glowDuration: "2.4s",
+    glowDelay: "1.9s",
+  },
+  {
+    label: "Database",
+    icon: Database,
+    left: "80%",
+    accent: true,
+    glowDuration: "2.2s",
+    glowDelay: "2.1s",
+  },
 ];
+
+function nodeGlowStyle(
+  accent: boolean,
+  duration: string,
+  delay: string
+): CSSProperties {
+  return {
+    "--glow-duration": duration,
+    "--glow-delay": delay,
+    "--glow-shadow": accent
+      ? "rgba(230, 46, 45, 0.6)"
+      : "rgba(129, 140, 248, 0.58)",
+    background: accent
+      ? "linear-gradient(135deg, #E62E2D 0%, #FF6B6A 45%, #818CF8 100%)"
+      : "linear-gradient(135deg, #818CF8 0%, #38BDF8 50%, #E62E2D 100%)",
+  } as CSSProperties;
+}
 
 /**
  * Ambient, non-interactive CLAAPS AI Agent Workflow Architecture blended
@@ -132,7 +229,7 @@ export function N8nAutomationStrip() {
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 z-[1] hidden overflow-hidden select-none md:block"
     >
-      <div className="relative mx-auto h-full w-full max-w-[1440px] opacity-65">
+      <div className="relative mx-auto h-full w-full max-w-[1440px] opacity-75">
         <svg
           viewBox="0 0 1200 400"
           preserveAspectRatio="none"
@@ -215,19 +312,26 @@ export function N8nAutomationStrip() {
               className="absolute -translate-x-1/2 -translate-y-1/2"
               style={{ left: node.left, top: "9.5%" }}
             >
-              <div className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#0D0A3B]/70 px-2.5 py-1.5 shadow-sm backdrop-blur-sm">
+              <div className="relative rounded-xl p-[1.5px]">
                 <span
-                  className={`flex h-6 w-6 items-center justify-center rounded-lg ${
-                    node.accent
-                      ? "bg-[#E62E2D]/25 text-[#FF6B6A]"
-                      : "bg-indigo-400/20 text-indigo-200"
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                </span>
-                <span className="whitespace-nowrap text-[11px] font-semibold text-white/85">
-                  {node.label}
-                </span>
+                  aria-hidden="true"
+                  className="claaps-node-glow-outline pointer-events-none absolute inset-0 rounded-xl"
+                  style={nodeGlowStyle(node.accent, node.glowDuration, node.glowDelay)}
+                />
+                <div className="relative flex items-center gap-1.5 rounded-[10.5px] bg-[#0D0A3B]/90 px-2.5 py-1.5 shadow-sm backdrop-blur-sm">
+                  <span
+                    className={`flex h-6 w-6 items-center justify-center rounded-lg ${
+                      node.accent
+                        ? "bg-[#E62E2D]/25 text-[#FF6B6A]"
+                        : "bg-indigo-400/20 text-indigo-200"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                  </span>
+                  <span className="whitespace-nowrap text-[11px] font-semibold text-white/85">
+                    {node.label}
+                  </span>
+                </div>
               </div>
             </div>
           );
@@ -238,18 +342,25 @@ export function N8nAutomationStrip() {
           className="absolute -translate-x-1/2 -translate-y-1/2"
           style={{ left: "50%", top: "9.5%" }}
         >
-          <div className="flex items-center gap-2 rounded-xl border border-white/25 bg-[#140F52]/85 px-3 py-1.5 shadow-md ring-1 ring-[#E62E2D]/30 backdrop-blur-md">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white p-1 shadow-sm">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/brand/claaps-icon.png"
-                alt="CLAAPS"
-                className="h-full w-full object-contain"
-              />
-            </span>
-            <span className="whitespace-nowrap text-xs font-bold tracking-tight text-white">
-              CLAAPS AI Agent
-            </span>
+          <div className="relative rounded-xl p-[1.5px]">
+            <span
+              aria-hidden="true"
+              className="claaps-node-glow-outline pointer-events-none absolute inset-0 rounded-xl"
+              style={nodeGlowStyle(true, "2.6s", "0.4s")}
+            />
+            <div className="relative flex items-center gap-2 rounded-[10.5px] bg-[#140F52]/95 px-3 py-1.5 shadow-md backdrop-blur-md">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white p-1 shadow-sm">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/brand/claaps-icon.png"
+                  alt="CLAAPS"
+                  className="h-full w-full object-contain"
+                />
+              </span>
+              <span className="whitespace-nowrap text-xs font-bold tracking-tight text-white">
+                CLAAPS AI Agent
+              </span>
+            </div>
           </div>
         </div>
 
@@ -262,19 +373,26 @@ export function N8nAutomationStrip() {
               className="absolute -translate-x-1/2 -translate-y-1/2"
               style={{ left: node.left, top: "74.5%" }}
             >
-              <div className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#0D0A3B]/70 px-2.5 py-1.5 shadow-sm backdrop-blur-sm">
+              <div className="relative rounded-xl p-[1.5px]">
                 <span
-                  className={`flex h-6 w-6 items-center justify-center rounded-lg ${
-                    node.accent
-                      ? "bg-[#E62E2D]/25 text-[#FF6B6A]"
-                      : "bg-indigo-400/20 text-indigo-200"
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                </span>
-                <span className="whitespace-nowrap text-[11px] font-semibold text-white/85">
-                  {node.label}
-                </span>
+                  aria-hidden="true"
+                  className="claaps-node-glow-outline pointer-events-none absolute inset-0 rounded-xl"
+                  style={nodeGlowStyle(node.accent, node.glowDuration, node.glowDelay)}
+                />
+                <div className="relative flex items-center gap-1.5 rounded-[10.5px] bg-[#0D0A3B]/90 px-2.5 py-1.5 shadow-sm backdrop-blur-sm">
+                  <span
+                    className={`flex h-6 w-6 items-center justify-center rounded-lg ${
+                      node.accent
+                        ? "bg-[#E62E2D]/25 text-[#FF6B6A]"
+                        : "bg-indigo-400/20 text-indigo-200"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                  </span>
+                  <span className="whitespace-nowrap text-[11px] font-semibold text-white/85">
+                    {node.label}
+                  </span>
+                </div>
               </div>
             </div>
           );
@@ -289,19 +407,26 @@ export function N8nAutomationStrip() {
               className="absolute -translate-x-1/2 -translate-y-1/2"
               style={{ left: node.left, top: "90%" }}
             >
-              <div className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#0D0A3B]/75 px-2.5 py-1.5 shadow-sm backdrop-blur-sm">
+              <div className="relative rounded-xl p-[1.5px]">
                 <span
-                  className={`flex h-6 w-6 items-center justify-center rounded-lg ${
-                    node.accent
-                      ? "bg-[#E62E2D]/25 text-[#FF6B6A]"
-                      : "bg-indigo-400/20 text-indigo-200"
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                </span>
-                <span className="whitespace-nowrap text-[11px] font-semibold text-white/80">
-                  {node.label}
-                </span>
+                  aria-hidden="true"
+                  className="claaps-node-glow-outline pointer-events-none absolute inset-0 rounded-xl"
+                  style={nodeGlowStyle(node.accent, node.glowDuration, node.glowDelay)}
+                />
+                <div className="relative flex items-center gap-1.5 rounded-[10.5px] bg-[#0D0A3B]/90 px-2.5 py-1.5 shadow-sm backdrop-blur-sm">
+                  <span
+                    className={`flex h-6 w-6 items-center justify-center rounded-lg ${
+                      node.accent
+                        ? "bg-[#E62E2D]/25 text-[#FF6B6A]"
+                        : "bg-indigo-400/20 text-indigo-200"
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                  </span>
+                  <span className="whitespace-nowrap text-[11px] font-semibold text-white/80">
+                    {node.label}
+                  </span>
+                </div>
               </div>
             </div>
           );

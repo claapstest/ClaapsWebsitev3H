@@ -103,6 +103,29 @@
   animation-delay: var(--node-delay, 0s);
 }
 
+@keyframes claaps-node-glow-pulse {
+  0%,
+  72%,
+  100% {
+    opacity: 0.14;
+    box-shadow: 0 0 0 0 transparent;
+  }
+  88% {
+    opacity: 0.95;
+    box-shadow: 0 0 14px 1px var(--glow-shadow, rgba(129, 140, 248, 0.55));
+  }
+  96% {
+    opacity: 0.6;
+    box-shadow: 0 0 8px 0 var(--glow-shadow, rgba(129, 140, 248, 0.35));
+  }
+}
+
+.claaps-node-glow-outline {
+  animation: claaps-node-glow-pulse var(--glow-duration, 3s) linear infinite;
+  animation-delay: var(--glow-delay, 0s);
+  will-change: opacity, box-shadow;
+}
+
 @keyframes claaps-presenter-talking {
   0%,
   100% {
@@ -136,6 +159,12 @@
 
   .n8n-node-ring {
     animation: none !important;
+    box-shadow: none !important;
+  }
+
+  .claaps-node-glow-outline {
+    animation: none !important;
+    opacity: 0.25 !important;
     box-shadow: none !important;
   }
 
