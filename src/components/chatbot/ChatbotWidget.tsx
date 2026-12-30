@@ -7,7 +7,6 @@ import {
   Calendar,
   ChevronDown,
   ChevronUp,
-  MessageSquare,
   Mic,
   MicOff,
   PhoneCall,
@@ -1136,7 +1135,7 @@ export function ChatbotWidget({
         ) : null}
       </AnimatePresence>
 
-      {/* Minimized Launcher Pill */}
+      {/* Minimized Launcher Pill — Waveform Corner Dock with circular CLAAPS logo */}
       <motion.button
         ref={toggleButtonRef}
         type="button"
@@ -1146,61 +1145,67 @@ export function ChatbotWidget({
         whileHover={prefersReducedMotion ? undefined : { y: -2, scale: 1.015 }}
         whileTap={prefersReducedMotion ? undefined : { scale: 0.98 }}
         transition={{ duration: prefersReducedMotion ? 0 : 0.24, ease: [0.16, 1, 0.3, 1] }}
-        className="group pointer-events-auto inline-flex items-center gap-3 rounded-full bg-gradient-to-r from-[#0D0A3B] via-[#140F52] to-[#1B1464] py-2 pl-2 pr-2.5 text-left text-white shadow-[0_14px_34px_-8px_rgba(13,10,59,0.55)] ring-1 ring-white/20 transition-all hover:ring-[#E62E2D]/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E62E2D] focus-visible:ring-offset-2 sm:pr-3"
+        className="group pointer-events-auto inline-flex items-center gap-2.5 rounded-2xl bg-[#0D0A3B] px-3.5 py-2.5 text-left text-white shadow-[0_14px_34px_-8px_rgba(13,10,59,0.55)] ring-1 ring-white/15 transition-all hover:bg-[#140F52] hover:ring-[#E62E2D]/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#E62E2D] focus-visible:ring-offset-2"
         aria-expanded={open}
         aria-controls="claaps-chatbot-dialog"
         aria-label={open ? `Close ${agentName}` : `Open ${agentName}, AI Assistant`}
       >
         {open ? (
           <>
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/10 transition-colors group-hover:bg-white/20">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white/10 transition-colors group-hover:bg-white/20">
               <X className="h-4 w-4" />
             </span>
-            <span className="pr-1.5 text-sm font-semibold">Close</span>
+            <span className="text-sm font-semibold">Close</span>
           </>
         ) : (
           <>
-            <span className="relative shrink-0">
-              <span
-                className="absolute -inset-0.5 rounded-full bg-gradient-to-tr from-[#E62E2D]/60 via-indigo-400/40 to-emerald-400/50 opacity-75 blur-[1px] transition-opacity group-hover:opacity-100"
-                aria-hidden="true"
+            <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white p-1 shadow-sm ring-1 ring-white/25">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/brand/claaps-icon.png"
+                alt="CLAAPS"
+                className="h-full w-full object-contain"
               />
-              <span className="relative inline-flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-[#0D0A3B] ring-2 ring-[#0D0A3B]">
-                <AgentPortraitAvatar
-                  src={portraitSrc}
-                  alt={`${agentName} portrait`}
-                  failed={portraitFailed}
-                  onError={() => setPortraitFailed(true)}
-                  size="md"
-                />
-              </span>
               <span
-                className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-[#0D0A3B] bg-emerald-400"
+                className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#0D0A3B] bg-emerald-400"
                 aria-hidden="true"
               >
                 <span className="absolute inset-0 rounded-full bg-emerald-400 opacity-75 animate-ping motion-reduce:hidden" />
               </span>
             </span>
 
-            <span className="hidden flex-col leading-tight sm:flex">
-              <span className="flex items-center gap-1.5">
-                <span className="text-[13px] font-bold tracking-tight text-white">
-                  {agentName}
-                </span>
-                <span className="rounded-full bg-white/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white/95">
-                  AI
-                </span>
-              </span>
-              <span className="text-[11px] font-medium text-white/75">
-                Live Video &amp; Chat
-              </span>
+            <span className="text-xs font-bold tracking-tight text-white">
+              Ask CLAAPS
             </span>
 
             <span
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#E62E2D] text-white shadow-sm transition-transform duration-200 group-hover:scale-105"
+              className="flex h-4 items-center gap-0.5 pl-0.5"
               aria-hidden="true"
             >
-              <MessageSquare className="h-4 w-4" />
+              <span
+                className={`w-0.5 rounded-full bg-[#E62E2D] ${
+                  prefersReducedMotion ? "h-2" : "claaps-wave-bar h-2"
+                }`}
+                style={{ animationDelay: "0s" }}
+              />
+              <span
+                className={`w-0.5 rounded-full bg-[#E62E2D] ${
+                  prefersReducedMotion ? "h-4" : "claaps-wave-bar h-4"
+                }`}
+                style={{ animationDelay: "0.15s" }}
+              />
+              <span
+                className={`w-0.5 rounded-full bg-white/80 ${
+                  prefersReducedMotion ? "h-2.5" : "claaps-wave-bar h-3"
+                }`}
+                style={{ animationDelay: "0.3s" }}
+              />
+              <span
+                className={`w-0.5 rounded-full bg-[#E62E2D] ${
+                  prefersReducedMotion ? "h-3.5" : "claaps-wave-bar h-3.5"
+                }`}
+                style={{ animationDelay: "0.45s" }}
+              />
             </span>
           </>
         )}
