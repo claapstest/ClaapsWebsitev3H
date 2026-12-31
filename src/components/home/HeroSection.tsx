@@ -40,9 +40,9 @@ const trustCapabilities = [
 
 export function HeroSection() {
   return (
-    <section className="relative overflow-x-clip bg-[#F1F4FB] pb-14 sm:pb-18 lg:pb-20">
+    <section className="relative overflow-x-clip bg-[#F1F4FB] pb-14 sm:pb-16 lg:pb-20">
       {/* Full-width atmospheric CLAAPS deep navy/indigo gradient mesh */}
-      <div className="relative overflow-hidden bg-[#0D0A3B] pb-24 pt-24 sm:pb-28 sm:pt-28 lg:pb-32 lg:pt-28 xl:pt-32">
+      <div className="relative overflow-hidden bg-[#0D0A3B] pb-16 pt-20 sm:pb-20 sm:pt-24 lg:pb-24 lg:pt-24">
         <div
           className="pointer-events-none absolute inset-0"
           style={{
@@ -74,20 +74,20 @@ export function HeroSection() {
           </div>
 
           {/* Centered headline — SSR visible immediately */}
-          <h1 className="mt-5 max-w-5xl text-3xl font-extrabold tracking-tight text-white sm:text-5xl xl:text-[3.75rem] xl:leading-[1.06]">
+          <h1 className="mt-3.5 max-w-5xl text-3xl font-extrabold tracking-tight text-white sm:text-5xl xl:text-[3.35rem] xl:leading-[1.06]">
             Practical AI.{" "}
             <span className="text-white/90">Built for real business impact.</span>
           </h1>
 
           {/* Centered short subheadline — SSR visible immediately */}
-          <p className="mt-5 max-w-3xl text-base leading-relaxed text-white/85 sm:text-lg">
+          <p className="mt-3.5 max-w-3xl text-base leading-relaxed text-white/85 sm:text-lg">
             Deploy AI calling agents, citation-backed knowledge search, smart
             chatbots, and automated workflows with full data ownership and zero
             unnecessary vendor lock-in.
           </p>
 
           {/* Two centered CTAs — SSR visible immediately */}
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3.5">
             <Link
               href="/contact"
               className="inline-flex items-center justify-center gap-2 rounded-control bg-brand-accent px-6 py-3 text-base font-semibold text-white shadow-elevated transition-colors hover:bg-brand-accent-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
@@ -104,11 +104,11 @@ export function HeroSection() {
           </div>
 
           {/* Standout clickable 5 core AI capability glass cards — SSR visible immediately */}
-          <div className="mt-12 w-full border-t border-white/15 pt-7">
+          <div className="mt-7 w-full border-t border-white/15 pt-5">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/70">
               Core AI Capabilities &middot; Click to Explore
             </p>
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-2.5">
               {trustCapabilities.map((item) => {
                 const Icon = item.icon;
                 return (
@@ -130,7 +130,7 @@ export function HeroSection() {
       </div>
 
       {/* Wide interactive product/UI preview card — SSR visible immediately */}
-      <div className="container-page relative z-20 -mt-16 sm:-mt-20 lg:-mt-24">
+      <div className="container-page relative z-20 -mt-10 sm:-mt-12 lg:-mt-14">
         <OperationsConsole />
       </div>
     </section>
