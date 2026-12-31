@@ -45,8 +45,8 @@ export default function AboutPage() {
         description="CLAAPS Technology & Services helps organizations turn repetitive manual workflows and fragmented data into dependable, well-crafted software systems powered by applied AI."
       />
 
-      <section className="bg-surface-muted py-14 sm:py-16">
-        <div className="container-page space-y-12">
+      <section className="bg-surface-muted pb-14 pt-10 sm:pb-16 sm:pt-12 lg:pt-0">
+        <div className="container-page relative z-10 space-y-12 lg:-mt-14">
           <div className="grid gap-8 rounded-card border border-line bg-white p-6 shadow-card sm:p-10 lg:grid-cols-2">
             <div className="space-y-3">
               <h2 className="text-2xl font-bold text-brand-primary">Our Mission</h2>

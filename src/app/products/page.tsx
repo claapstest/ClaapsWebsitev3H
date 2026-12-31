@@ -25,8 +25,8 @@ export default function ProductsPage() {
         description="Purpose-built product accelerators from CLAAPS Technology & Services — clean architecture, human-in-the-loop controls, and full client ownership."
       />
 
-      <section className="bg-[#F1F4FB] py-14 sm:py-16">
-        <div className="container-page space-y-8">
+      <section className="bg-[#F1F4FB] pb-14 pt-10 sm:pb-16 sm:pt-12 lg:pt-0">
+        <div className="container-page relative z-10 space-y-8 lg:-mt-14">
           <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs leading-relaxed text-amber-900 sm:text-sm">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
             <span>

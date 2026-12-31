@@ -23,7 +23,7 @@ export function PageHero({
   const isCenter = align === "center";
 
   return (
-    <section className="relative flex items-center overflow-hidden bg-[#0D0A3B] py-14 text-white sm:py-16 lg:min-h-[max(420px,calc(78vh-var(--header-height)))] lg:py-20">
+    <section className="relative z-0 flex items-center overflow-hidden bg-[#0D0A3B] py-14 text-white sm:py-16 lg:min-h-[max(420px,calc(78vh-var(--header-height)))] lg:pb-28 lg:pt-20">
       <HeroAtmosphere />
       <div
         className={`container-page relative z-10 ${

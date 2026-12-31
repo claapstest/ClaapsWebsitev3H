@@ -21,8 +21,8 @@ export default function ContactPage() {
         description="Share a short overview of what you want to automate, modernize, or evaluate. We will respond with practical thoughts and next steps."
       />
 
-      <section className="bg-surface-muted py-14 sm:py-16">
-        <div className="container-page grid gap-8 lg:grid-cols-12">
+      <section className="bg-surface-muted pb-14 pt-10 sm:pb-16 sm:pt-12 lg:pt-0">
+        <div className="container-page relative z-10 grid gap-8 lg:-mt-14 lg:grid-cols-12">
           <div className="rounded-card border border-line bg-white p-6 shadow-card sm:p-8 lg:col-span-8">
             <ContactForm solutionTitles={solutions.map((s) => s.title)} />
           </div>

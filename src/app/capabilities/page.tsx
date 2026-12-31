@@ -21,8 +21,8 @@ export default function CapabilitiesPage() {
         description="We combine applied AI expertise with rock-solid software fundamentals so solutions remain fast, secure, and straightforward for your team to maintain."
       />
 
-      <section className="bg-surface-muted py-14 sm:py-16">
-        <div className="container-page grid gap-6 md:grid-cols-2">
+      <section className="bg-surface-muted pb-14 pt-10 sm:pb-16 sm:pt-12 lg:pt-0">
+        <div className="container-page relative z-10 grid gap-6 md:grid-cols-2 lg:-mt-14">
           {capabilities.map((cap) => (
             <article
               key={cap.id}

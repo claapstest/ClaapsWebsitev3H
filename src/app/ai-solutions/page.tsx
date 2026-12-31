@@ -18,7 +18,7 @@ export default function AiSolutionsPage() {
 
   return (
     <>
-      <section className="relative flex flex-col justify-center overflow-hidden bg-[#0D0A3B] pb-32 pt-20 text-white sm:pb-40 sm:pt-24 lg:min-h-[max(480px,calc(78vh-var(--header-height)))] lg:pb-44 lg:pt-24">
+      <section className="relative z-0 flex flex-col justify-center overflow-hidden bg-[#0D0A3B] pb-32 pt-20 text-white sm:pb-40 sm:pt-24 lg:min-h-[max(480px,calc(78vh-var(--header-height)))] lg:pb-48 lg:pt-24">
         <HeroAtmosphere withWave={false} />
         <N8nAutomationStrip />
         <div className="container-page relative z-10 flex flex-col items-center text-center">
@@ -39,8 +39,8 @@ export default function AiSolutionsPage() {
         </div>
       </section>
 
-      <section className="border-b border-slate-200/80 bg-white py-14 sm:py-16">
-        <div className="container-page">
+      <section className="border-b border-slate-200/80 bg-white pb-14 pt-10 sm:pb-16 sm:pt-12 lg:pt-0">
+        <div className="container-page relative z-10 lg:-mt-12">
           <Suspense
             fallback={
               <div className="rounded-card border border-line bg-surface-muted p-8 text-sm text-ink-muted">

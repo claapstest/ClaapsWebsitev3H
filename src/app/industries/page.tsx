@@ -22,8 +22,8 @@ export default function IndustriesPage() {
         description="Different industries face distinct document formats, compliance constraints, and operational bottlenecks. We adapt proven building blocks to match your domain."
       />
 
-      <section className="bg-surface-muted py-14 sm:py-16">
-        <div className="container-page grid gap-6 lg:grid-cols-2">
+      <section className="bg-surface-muted pb-14 pt-10 sm:pb-16 sm:pt-12 lg:pt-0">
+        <div className="container-page relative z-10 grid gap-6 lg:-mt-14 lg:grid-cols-2">
           {industries.map((industry) => (
             <article
               key={industry.id}
