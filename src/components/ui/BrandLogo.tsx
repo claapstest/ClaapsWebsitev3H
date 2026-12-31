@@ -9,12 +9,14 @@ export function BrandLogo({
   size = "header",
   className = "",
 }: BrandLogoProps) {
-  const heightClass = size === "footer" ? "h-10" : "h-9";
+  const heightClass = size === "footer" ? "h-9" : "h-8";
 
   return (
     <span
       className={`inline-flex shrink-0 items-center ${
-        variant === "light" ? "rounded-lg bg-white px-3 py-1.5 shadow-sm" : ""
+        variant === "light"
+          ? "rounded-xl border border-white/20 bg-gradient-to-r from-[#EEF2FF]/95 via-[#F8FAFC]/95 to-[#EEF2FF]/95 px-2.5 py-1 shadow-[0_2px_10px_rgba(0,0,0,0.22)] backdrop-blur-sm"
+          : ""
       } ${className}`}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}

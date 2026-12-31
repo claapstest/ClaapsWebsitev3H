@@ -4,7 +4,7 @@ import { ArrowRight, CheckCircle2 } from "lucide-react";
 import { industries } from "@/content/capabilities";
 import { getSolutionBySlug } from "@/content/solutions";
 import { DynamicIcon } from "@/components/ui/DynamicIcon";
-import { HeroAtmosphere } from "@/components/ui/HeroAtmosphere";
+import { PageHero } from "@/components/ui/PageHero";
 import { CtaBand } from "@/components/home/CtaBand";
 
 export const metadata: Metadata = {
@@ -16,25 +16,13 @@ export const metadata: Metadata = {
 export default function IndustriesPage() {
   return (
     <>
-      <section className="relative overflow-hidden bg-[#0D0A3B] py-14 text-white sm:py-18">
-        <HeroAtmosphere />
-        <div className="container-page relative z-10 max-w-3xl space-y-4">
-          <p className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-white backdrop-blur-md">
-            <span className="h-1.5 w-1.5 rounded-full bg-brand-accent" />
-            Industries We Serve
-          </p>
-          <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
-            Tailored automation for real-world sector workflows
-          </h1>
-          <p className="text-base leading-relaxed text-white/85 sm:text-lg">
-            Different industries face distinct document formats, compliance
-            constraints, and operational bottlenecks. We adapt proven building
-            blocks to match your domain.
-          </p>
-        </div>
-      </section>
+      <PageHero
+        eyebrow="Industries We Serve"
+        title="Tailored automation for real-world sector workflows"
+        description="Different industries face distinct document formats, compliance constraints, and operational bottlenecks. We adapt proven building blocks to match your domain."
+      />
 
-      <section className="bg-surface-muted py-14 sm:py-18">
+      <section className="bg-surface-muted py-14 sm:py-16">
         <div className="container-page grid gap-6 lg:grid-cols-2">
           {industries.map((industry) => (
             <article
@@ -76,7 +64,7 @@ export default function IndustriesPage() {
                     {industry.outcomes.map((o) => (
                       <li
                         key={o}
-                        className="flex items-start gap-2 text-sm text-ink-secondary leading-snug"
+                        className="flex items-start gap-2 text-sm leading-snug text-ink-secondary"
                       >
                         <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-accent" />
                         <span>{o}</span>
@@ -94,7 +82,7 @@ export default function IndustriesPage() {
                     <Link
                       key={slug}
                       href={`/ai-solutions/${slug}`}
-                      className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-surface-muted px-3 py-1 text-xs font-semibold text-brand-primary hover:border-brand-primary hover:bg-brand-primary/5 transition-colors"
+                      className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-surface-muted px-3 py-1 text-xs font-semibold text-brand-primary transition-colors hover:border-brand-primary hover:bg-brand-primary/5"
                     >
                       {sol.shortTitle}
                       <ArrowRight className="h-3 w-3" />

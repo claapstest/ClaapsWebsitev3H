@@ -12,6 +12,7 @@ const solutionLinks = [
 
 const companyLinks = [
   { label: "Home", href: "/" },
+  { label: "Products", href: "/products" },
   { label: "Capabilities", href: "/capabilities" },
   { label: "Industries", href: "/industries" },
   { label: "Case Studies", href: "/case-studies" },

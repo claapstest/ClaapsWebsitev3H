@@ -10,6 +10,7 @@ import { MobileNav, type NavItem } from "@/components/layout/MobileNav";
 
 export const NAV_ITEMS: NavItem[] = [
   { label: "Home", href: "/" },
+  { label: "Products", href: "/products" },
   { label: "AI Solutions", href: "/ai-solutions" },
   { label: "Capabilities", href: "/capabilities" },
   { label: "Industries", href: "/industries" },
@@ -68,10 +69,10 @@ export function Header() {
                   key={item.href}
                   href={item.href}
                   aria-current={isActive ? "page" : undefined}
-                  className={`whitespace-nowrap text-[13px] transition-all xl:text-sm ${
+                  className={`whitespace-nowrap text-[12px] transition-all xl:text-[13px] ${
                     isActive
-                      ? "rounded-full border border-blue-400/20 bg-blue-600/30 px-3 py-1.5 font-medium text-white"
-                      : "rounded-full border border-transparent px-2.5 py-1.5 font-medium text-white/80 hover:text-white xl:px-3"
+                      ? "rounded-full border border-blue-400/20 bg-blue-600/30 px-2.5 py-1.5 font-medium text-white xl:px-3"
+                      : "rounded-full border border-transparent px-2 py-1.5 font-medium text-white/80 hover:text-white xl:px-2.5"
                   }`}
                 >
                   {item.label}

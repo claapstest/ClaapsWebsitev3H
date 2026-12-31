@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Compass, Layers, Shield, Target } from "lucide-react";
-import { HeroAtmosphere } from "@/components/ui/HeroAtmosphere";
+import { PageHero } from "@/components/ui/PageHero";
 import { CtaBand } from "@/components/home/CtaBand";
 
 export const metadata: Metadata = {
@@ -39,25 +39,13 @@ const principles = [
 export default function AboutPage() {
   return (
     <>
-      <section className="relative overflow-hidden bg-[#0D0A3B] py-14 text-white sm:py-18">
-        <HeroAtmosphere />
-        <div className="container-page relative z-10 max-w-3xl space-y-4">
-          <p className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-white backdrop-blur-md">
-            <span className="h-1.5 w-1.5 rounded-full bg-brand-accent" />
-            About CLAAPS
-          </p>
-          <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
-            Engineering practical technology that teams actually trust
-          </h1>
-          <p className="text-base leading-relaxed text-white/85 sm:text-lg">
-            CLAAPS Technology &amp; Services helps organizations turn repetitive
-            manual workflows and fragmented data into dependable, well-crafted
-            software systems powered by applied AI.
-          </p>
-        </div>
-      </section>
+      <PageHero
+        eyebrow="About CLAAPS"
+        title="Engineering practical technology that teams actually trust"
+        description="CLAAPS Technology & Services helps organizations turn repetitive manual workflows and fragmented data into dependable, well-crafted software systems powered by applied AI."
+      />
 
-      <section className="bg-surface-muted py-14 sm:py-18">
+      <section className="bg-surface-muted py-14 sm:py-16">
         <div className="container-page space-y-12">
           <div className="grid gap-8 rounded-card border border-line bg-white p-6 shadow-card sm:p-10 lg:grid-cols-2">
             <div className="space-y-3">

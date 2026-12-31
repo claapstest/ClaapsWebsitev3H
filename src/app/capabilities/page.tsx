@@ -3,7 +3,7 @@ import { CheckCircle2 } from "lucide-react";
 import { capabilities } from "@/content/capabilities";
 import { Badge } from "@/components/ui/Badge";
 import { DynamicIcon } from "@/components/ui/DynamicIcon";
-import { HeroAtmosphere } from "@/components/ui/HeroAtmosphere";
+import { PageHero } from "@/components/ui/PageHero";
 import { CtaBand } from "@/components/home/CtaBand";
 
 export const metadata: Metadata = {
@@ -15,25 +15,13 @@ export const metadata: Metadata = {
 export default function CapabilitiesPage() {
   return (
     <>
-      <section className="relative overflow-hidden bg-[#0D0A3B] py-14 text-white sm:py-18">
-        <HeroAtmosphere />
-        <div className="container-page relative z-10 max-w-3xl space-y-4">
-          <p className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-white backdrop-blur-md">
-            <span className="h-1.5 w-1.5 rounded-full bg-brand-accent" />
-            Technical Capabilities
-          </p>
-          <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
-            Disciplined engineering across AI, data, and web
-          </h1>
-          <p className="text-base leading-relaxed text-white/85 sm:text-lg">
-            We combine applied AI expertise with rock-solid software fundamentals
-            so solutions remain fast, secure, and straightforward for your team
-            to maintain.
-          </p>
-        </div>
-      </section>
+      <PageHero
+        eyebrow="Technical Capabilities"
+        title="Disciplined engineering across AI, data, and web"
+        description="We combine applied AI expertise with rock-solid software fundamentals so solutions remain fast, secure, and straightforward for your team to maintain."
+      />
 
-      <section className="bg-surface-muted py-14 sm:py-18">
+      <section className="bg-surface-muted py-14 sm:py-16">
         <div className="container-page grid gap-6 md:grid-cols-2">
           {capabilities.map((cap) => (
             <article
