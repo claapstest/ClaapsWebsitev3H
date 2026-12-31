@@ -18,16 +18,16 @@ export default function AiSolutionsPage() {
 
   return (
     <>
-      <section className="relative overflow-hidden bg-[#0D0A3B] py-14 text-white sm:py-16 lg:py-20">
-        <HeroAtmosphere />
+      <section className="relative overflow-hidden bg-[#0D0A3B] pb-32 pt-20 text-white sm:pb-40 sm:pt-24 lg:pb-44 lg:pt-24">
+        <HeroAtmosphere withWave={false} />
         <N8nAutomationStrip />
-        <div className="container-page relative z-10">
+        <div className="container-page relative z-10 flex flex-col items-center text-center">
           <div className="max-w-3xl space-y-4">
             <p className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-white backdrop-blur-md">
               <span className="h-1.5 w-1.5 rounded-full bg-brand-accent" />
               AI Solutions Catalogue
             </p>
-            <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl lg:leading-[1.08]">
+            <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
               Practical AI solutions built to fit your workflow
             </h1>
             <p className="text-base leading-relaxed text-white/85 sm:text-lg">
