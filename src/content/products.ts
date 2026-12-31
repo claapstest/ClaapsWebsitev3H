@@ -1,3 +1,5 @@
+import { ShieldCheck } from "lucide-react";
+
 export interface ProductEntry {
   slug: string;
   name: string;
@@ -5,11 +7,12 @@ export interface ProductEntry {
   summary: string;
   category: string;
   status: "Draft" | "Pilot-Ready";
-  iconName: "PhoneCall" | "BrainCircuit";
+  iconName: "ShieldCheck" | "PhoneCall" | "BrainCircuit";
   imageSrc: string;
   imageAlt: string;
   highlights: string[];
   outcomes: { label: string; value: string }[];
+  demoId: "ask-veyra" | "calling-ai-agent" | "claaps-recruit-ai";
   relatedSolutionSlug: string;
 }
 
@@ -18,6 +21,31 @@ export interface ProductEntry {
  * Confirm final naming, feature lists, and pricing with team leadership before launch.
  */
 export const products: ProductEntry[] = [
+  {
+    slug: "ask-veyra",
+    name: "ASK Veyra",
+    tagline: "Oracle Fusion Roles, Privileges & Risk Analytics AI Bot",
+    summary:
+      "Retrieve Oracle Fusion Roles Catalog, privileges, and Segregation of Duties (SoD) risk insights inside an interactive analytics dashboard designed for fast audit review.",
+    category: "Enterprise Governance AI",
+    status: "Draft",
+    iconName: "ShieldCheck",
+    imageSrc: "/images/solutions/rag-knowledge-search.jpg",
+    imageAlt: "Enterprise server infrastructure representing ASK Veyra analytics",
+    highlights: [
+      "Structured lookup across roles, privileges, and duty mappings",
+      "Segregation of Duties conflict summaries with audit clarity",
+      "Visual risk breakdowns built for governance and IT teams",
+      "Sample-data browser preview with zero live credentials required",
+    ],
+    outcomes: [
+      { label: "Audit review speed", value: "TBD (pilot)" },
+      { label: "Rollout scope", value: "Scoped per team" },
+      { label: "Data mode", value: "Illustrative" },
+    ],
+    demoId: "ask-veyra",
+    relatedSolutionSlug: "rag-enterprise-knowledge-search",
+  },
   {
     slug: "calling-ai-agent",
     name: "Calling AI Agent",
@@ -40,6 +68,7 @@ export const products: ProductEntry[] = [
       { label: "Rollout scope", value: "Scoped per team" },
       { label: "Ownership", value: "Full source" },
     ],
+    demoId: "calling-ai-agent",
     relatedSolutionSlug: "ai-calling-voice-agents",
   },
   {
@@ -64,6 +93,9 @@ export const products: ProductEntry[] = [
       { label: "Rollout scope", value: "Scoped per team" },
       { label: "Governance", value: "Human-reviewed" },
     ],
+    demoId: "claaps-recruit-ai",
     relatedSolutionSlug: "ai-workflow-automation",
   },
 ];
+
+export { ShieldCheck };

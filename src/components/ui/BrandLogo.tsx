@@ -15,7 +15,7 @@ export function BrandLogo({
     <span
       className={`inline-flex shrink-0 items-center ${
         variant === "light"
-          ? "rounded-xl border border-white/20 bg-gradient-to-r from-[#EEF2FF]/95 via-[#F8FAFC]/95 to-[#EEF2FF]/95 px-2.5 py-1 shadow-[0_2px_10px_rgba(0,0,0,0.22)] backdrop-blur-sm"
+          ? "rounded-lg border border-white/15 bg-[#E8ECFA]/90 px-2.5 py-1 shadow-sm backdrop-blur-sm"
           : ""
       } ${className}`}
     >

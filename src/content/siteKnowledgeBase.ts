@@ -592,41 +592,29 @@ const staticWebsiteEntries: ChatbotFaqItem[] = [
     followUpLabel: "View AI Solutions",
   },
 
-  // Clients / Companies Worked With
+  // Clients / References
   {
     id: "kb-clients-list",
-    question: "Which companies or teams has CLAAPS worked with?",
+    question: "Can you share client references or case studies?",
     answer:
-      "The website’s Companies & Teams Worked With marquee lists: Agilent Technologies, Keysight Technologies, GlobalFoundries, CNO Financial Group, Smiths Medical, Biogen, Pearson, ACWA Power, Entertainment Partners, Ocado, and Crown Castle.",
+      "We keep illustrative workflow patterns on the Case Studies page and share approved client references directly during discovery calls. Reach out via the Contact page to request relevant examples for your industry.",
     category: "AI Solutions",
     relatedIds: [],
     keywords: [
       "client",
       "clients",
+      "reference",
+      "references",
       "company",
       "companies",
       "worked",
       "brands",
-      "logos",
       "partner",
       "partners",
       "experience",
-      "agilent",
-      "keysight",
-      "globalfoundries",
-      "cno",
-      "smiths",
-      "medical",
-      "biogen",
-      "pearson",
-      "acwa",
-      "entertainment",
-      "ocado",
-      "crown",
-      "castle",
     ],
-    followUpHref: "/case-studies",
-    followUpLabel: "View Case Studies",
+    followUpHref: "/contact",
+    followUpLabel: "Request References",
   },
 
   // Voice Agents Overview (kept id for compatibility)

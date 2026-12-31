@@ -299,7 +299,7 @@ function scoreEntry(item: ChatbotFaqItem, rawQuery: string): number {
   if (item.id === "kb-tech-stack" && /\b(tech stack|stack|technologies|framework|nextjs|react|typescript|tailwind|docker|python|postgres)\b/.test(normalized) && !item.id.startsWith("kb-cap-")) {
     score += 6;
   }
-  if (item.id === "kb-clients-list" && /\b(client|clients|companies|worked with|logos|brands|agilent|keysight|globalfoundries|cno|smiths|biogen|pearson|acwa|ocado|crown castle)\b/.test(normalized)) {
+  if (item.id === "kb-clients-list" && /\b(client|clients|reference|references|companies|worked with|brands)\b/.test(normalized)) {
     score += 10;
   }
   if (item.id === "kb-about-principles" && /\b(principle|principles|ownership|lock-in|lockin|own the code|source code)\b/.test(normalized)) {
