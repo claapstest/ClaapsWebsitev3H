@@ -39,8 +39,8 @@ export default function AiSolutionsPage() {
         </div>
       </section>
 
-      <section className="border-b border-slate-200/80 bg-white pb-14 pt-10 sm:pb-16 sm:pt-12 lg:pt-0">
-        <div className="container-page relative z-10 lg:-mt-12">
+      <section className="border-b border-slate-200/80 bg-white py-14 sm:py-16">
+        <div className="container-page">
           <Suspense
             fallback={
               <div className="rounded-card border border-line bg-surface-muted p-8 text-sm text-ink-muted">
