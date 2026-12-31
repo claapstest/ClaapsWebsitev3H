@@ -12,6 +12,10 @@ import {
   Users,
 } from "lucide-react";
 import { APP_DEMOS, type AppDemoId, type AppDemoMeta } from "@/content/appDemos";
+import { products } from "@/content/products";
+import { Badge } from "@/components/ui/Badge";
+import { LinkButton } from "@/components/ui/Button";
+import { DynamicIcon } from "@/components/ui/DynamicIcon";
 import { AskVeyraDemo } from "@/components/demos/AskVeyraDemo";
 import { CallingAiAgentDemo } from "@/components/demos/CallingAiAgentDemo";
 import { ClaapsRecruitAiDemo } from "@/components/demos/ClaapsRecruitAiDemo";
@@ -41,7 +45,13 @@ function isValidDemoId(value: string | null): value is AppDemoId {
   );
 }
 
-export function AppDemoShowcase() {
+interface AppDemoShowcaseProps {
+  showProductDetail?: boolean;
+}
+
+export function AppDemoShowcase({
+  showProductDetail = false,
+}: AppDemoShowcaseProps) {
   const searchParams = useSearchParams();
   const [activeId, setActiveId] = useState<AppDemoId>("ask-veyra");
 
@@ -54,6 +64,8 @@ export function AppDemoShowcase() {
 
   const activeDemo =
     APP_DEMOS.find((item) => item.id === activeId) || APP_DEMOS[0];
+  const activeProduct =
+    products.find((item) => item.demoId === activeId) || products[0];
 
   return (
     <div id="app-demos" className="scroll-mt-24 space-y-8">
@@ -141,8 +153,93 @@ export function AppDemoShowcase() {
         })}
       </div>
 
+      {/* Detailed Product Card for the active selector tab (on /products) */}
+      {showProductDetail && activeProduct ? (
+        <article className="grid overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-card lg:grid-cols-12">
+          <div className="relative min-h-[220px] overflow-hidden bg-surface-subtle lg:col-span-5 lg:min-h-full">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={activeProduct.imageSrc}
+              alt={activeProduct.imageAlt}
+              className="h-full w-full object-cover"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0D0A3B]/70 via-[#0D0A3B]/15 to-transparent" />
+            <div className="absolute right-3.5 top-3.5">
+              <Badge tone="neutral" className="bg-white/95 shadow-sm">
+                {activeProduct.status}
+              </Badge>
+            </div>
+            <div className="absolute bottom-3.5 left-3.5 flex items-center gap-2 text-white">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#E62E2D] text-white shadow-sm">
+                <DynamicIcon name={activeProduct.iconName} className="h-4 w-4" />
+              </span>
+              <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-white/95">
+                {activeProduct.category}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-col p-6 sm:p-8 lg:col-span-7">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-2xl font-bold text-[#0D0A3B]">
+                {activeProduct.name}
+              </h3>
+              <span className="text-[11px] font-medium text-ink-muted">
+                Draft / Illustrative template pending sign-off
+              </span>
+            </div>
+            <p className="mt-1 text-xs font-semibold text-brand-accent sm:text-sm">
+              {activeProduct.tagline}
+            </p>
+            <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
+              {activeProduct.summary}
+            </p>
+
+            <ul className="mt-5 grid gap-2.5 sm:grid-cols-2">
+              {activeProduct.highlights.map((item) => (
+                <li
+                  key={item}
+                  className="flex items-start gap-2 text-xs text-ink-secondary sm:text-sm"
+                >
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#E62E2D]" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-6 grid grid-cols-3 gap-3 border-t border-line pt-4">
+              {activeProduct.outcomes.map((outcome) => (
+                <div key={outcome.label}>
+                  <p className="text-xs font-bold text-[#0D0A3B] sm:text-sm">
+                    {outcome.value}
+                  </p>
+                  <p className="text-[11px] text-ink-muted">{outcome.label}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+              <LinkButton href="/contact" variant="accent" size="sm">
+                Request a Demo
+                <ArrowRight className="h-3.5 w-3.5" />
+              </LinkButton>
+              <a
+                href="#app-preview-window"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0D0A3B] transition-colors hover:text-[#E62E2D] sm:text-sm"
+              >
+                Try preview
+                <ArrowRight className="h-3.5 w-3.5" />
+              </a>
+            </div>
+          </div>
+        </article>
+      ) : null}
+
       {/* Browser-Framed Interactive Preview Window */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-elevated ring-1 ring-[#1B1464]/5">
+      <div
+        id="app-preview-window"
+        className="scroll-mt-24 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-elevated ring-1 ring-[#1B1464]/5"
+      >
         {/* Browser Chrome */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-100/90 px-4 py-2.5">
           <div className="flex items-center gap-2">
