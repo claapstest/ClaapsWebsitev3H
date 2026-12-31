@@ -11,17 +11,16 @@ export function BrandLogo({
 }: BrandLogoProps) {
   const heightClass = size === "footer" ? "h-9" : "h-8";
 
+  const logoSrc =
+    variant === "light"
+      ? "/brand/claaps-logo-light.png"
+      : "/brand/claaps-logo.png";
+
   return (
-    <span
-      className={`inline-flex shrink-0 items-center ${
-        variant === "light"
-          ? "rounded-lg border border-white/15 bg-[#E8ECFA]/90 px-2.5 py-1 shadow-sm backdrop-blur-sm"
-          : ""
-      } ${className}`}
-    >
+    <span className={`inline-flex shrink-0 items-center ${className}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/brand/claaps-logo.png"
+        src={logoSrc}
         alt="CLAAPS Technology & Services"
         className={`${heightClass} w-auto max-w-none object-contain`}
       />
